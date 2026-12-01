@@ -52,6 +52,6 @@ export interface ChallengeData {
   kpis: Kpi[];
   weekStats: WeekStat[];
   members: Member[];
-  honors: Honor[];
+  honors?: Honor[];
   footer: ChallengeFooter;
 }

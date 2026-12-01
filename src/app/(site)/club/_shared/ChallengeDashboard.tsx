@@ -143,50 +143,52 @@ export function ChallengeDashboard({
         </section>
 
         {/* Honor Roll */}
-        <section className="mb-14">
-          <SectionHeader title="Honor Roll · 명예의 전당" desc="top performers" />
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {honors.map((h) => (
-              <div
-                key={h.rank}
-                className={`rounded-2xl border p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
-                  h.gold
-                    ? "border-foreground bg-foreground"
-                    : "border-border bg-card hover:border-green-1"
-                }`}
-              >
+        {honors && honors.length > 0 && (
+          <section className="mb-14">
+            <SectionHeader title="Honor Roll · 명예의 전당" desc="top performers" />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {honors.map((h) => (
                 <div
-                  className={`mb-2 font-mono text-[11px] font-bold tracking-[0.08em] ${
-                    h.gold ? "text-green-5" : "text-gray-2"
+                  key={h.rank}
+                  className={`rounded-2xl border p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+                    h.gold
+                      ? "border-foreground bg-foreground"
+                      : "border-border bg-card hover:border-green-1"
                   }`}
                 >
-                  {h.rank}
-                </div>
-                <div
-                  className={`mb-1.5 text-[28px] font-extrabold tracking-tight ${
-                    h.gold ? "text-white" : "text-foreground"
-                  }`}
-                >
-                  {h.name}
-                </div>
-                <div
-                  className={`font-mono text-sm font-semibold ${
-                    h.gold ? "text-white/80" : "text-gray-1"
-                  }`}
-                >
-                  <span
-                    className={`mr-1 text-[22px] font-extrabold ${
-                      h.gold ? "text-green-5" : "text-green-1"
+                  <div
+                    className={`mb-2 font-mono text-[11px] font-bold tracking-[0.08em] ${
+                      h.gold ? "text-green-5" : "text-gray-2"
                     }`}
                   >
-                    {h.big}
-                  </span>
-                  · {h.detail}
+                    {h.rank}
+                  </div>
+                  <div
+                    className={`mb-1.5 text-[28px] font-extrabold tracking-tight ${
+                      h.gold ? "text-white" : "text-foreground"
+                    }`}
+                  >
+                    {h.name}
+                  </div>
+                  <div
+                    className={`font-mono text-sm font-semibold ${
+                      h.gold ? "text-white/80" : "text-gray-1"
+                    }`}
+                  >
+                    <span
+                      className={`mr-1 text-[22px] font-extrabold ${
+                        h.gold ? "text-green-5" : "text-green-1"
+                      }`}
+                    >
+                      {h.big}
+                    </span>
+                    · {h.detail}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        </section>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Footer */}
         <footer className="mt-16 border-t border-border pt-6 text-center font-mono text-xs text-gray-2">
