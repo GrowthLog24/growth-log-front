@@ -1,83 +1,84 @@
 import type { ChallengeData } from "../_shared/types";
 
-/** 폴리글랏 · 주 3회 외국어 학습 챌린지 10주 결산 데이터 */
+/**
+ * 폴리글랏 6기 · 주 3회 외국어 학습 챌린지 10주 최종 결산 데이터
+ * 기간: 2026-09-21(월) ~ 11-29(일) (10주 완주).
+ * 출처: Slack #05_02_클럽_polyglot (C08N0FKF3S8) 인증 전수 집계 (club-checkin-bot 규칙).
+ *   - 사진 첨부 1장 이상 필수, 스레드 댓글·봇·시스템 메시지 제외
+ *   - KST 04:00 컷오프(이전 게시는 전날 활동), 활동일 기준 하루 1회 상한
+ *   - 본문 소급 날짜 우선 반영 (legacyBodyDates: true)
+ *   - 소급 보정 2건 (정유성 9/26→9/25 W1, 10/9 00:11→10/5 W3) ·
+ *     새벽 4시 컷오프 1건 (정유성 9/29 01:35→9/28 W2)
+ */
 export const polyglot: ChallengeData = {
   meta: {
-    eyebrow: "Polyglot Challenge · Season Report",
-    title: "주 3회 외국어 학습 챌린지",
-    titleAccent: "10주 결산",
-    meta: "10 WEEKS / 8 MEMBERS",
+    eyebrow: "Polyglot Challenge · Season 6 · Final",
+    title: "주 3회 외국어 학습 챌린지 6기",
+    titleAccent: "10주 최종 결산",
+    meta: "10 WEEKS / 6 MEMBERS",
     totalWeeks: 10,
   },
   kpis: [
     {
       label: "Total Check-ins",
-      value: "193",
+      value: "34",
       unit: "회",
-      sub: "8명 10주 누적 인증",
+      sub: "6명 10주 누적 인증",
       featured: true,
     },
-    { label: "참가 인원", value: "8", unit: "명", sub: "중간 합류 1명 포함" },
-    { label: "주차당 평균 인증", value: "19.3", unit: "회", sub: "10주 평균" },
+    { label: "참가 인원", value: "6", unit: "명", sub: "인증 기록 1회 이상" },
+    { label: "주차당 평균 인증", value: "3.4", unit: "회", sub: "10주 평균" },
     {
-      label: "개근(주 3회 완수) 멤버",
-      value: "1",
-      unit: "명",
-      sub: "남혜민",
+      label: "최다 달성(주 3회)",
+      value: "2",
+      unit: "주",
+      sub: "정지은 (W1~W2 달성)",
     },
   ],
   weekStats: [
-    { week: 1, total: 19, success: 6, fail: 1 },
-    { week: 2, total: 16, success: 5, fail: 2 },
-    { week: 3, total: 22, success: 6, fail: 1 },
-    { week: 4, total: 21, success: 6, fail: 1 },
-    { week: 5, total: 20, success: 5, fail: 2 },
-    { week: 6, total: 17, success: 4, fail: 3 },
-    { week: 7, total: 16, success: 4, fail: 3 },
-    { week: 8, total: 22, success: 6, fail: 2 },
-    { week: 9, total: 22, success: 6, fail: 2 },
-    { week: 10, total: 18, success: 3, fail: 5 },
+    { week: 1, total: 11, success: 2, fail: 4 },
+    { week: 2, total: 9, success: 2, fail: 4 },
+    { week: 3, total: 3, success: 0, fail: 6 },
+    { week: 4, total: 2, success: 0, fail: 6 },
+    { week: 5, total: 3, success: 0, fail: 6 },
+    { week: 6, total: 0, success: 0, fail: 6 },
+    { week: 7, total: 2, success: 0, fail: 6 },
+    { week: 8, total: 3, success: 0, fail: 6 },
+    { week: 9, total: 0, success: 0, fail: 6 },
+    { week: 10, total: 1, success: 0, fail: 6 },
   ],
   members: [
-    { name: "안혜린", weekly: [0, 0, 5, 4, 4, 1, 5, 4, 4, 5], total: 32, success: 7 },
-    { name: "남혜민", weekly: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3], total: 30, success: 10 },
-    { name: "이예솔", weekly: [4, 4, 2, 2, 2, 4, 2, 4, 3, 3], total: 30, success: 6 },
-    { name: "박창현", weekly: [3, 3, 3, 3, 3, 3, 3, 3, 3, 1], total: 28, success: 9 },
-    { name: "부혜선", weekly: [3, 3, 3, 3, 3, 2, 3, 3, 3, 2], total: 28, success: 8 },
-    { name: "김태홍", weekly: [3, 3, 3, 3, 3, 1, 0, 1, 2, 0], total: 19, success: 5 },
-    { name: "김민경", weekly: [3, 0, 3, 3, 2, 3, 0, 0, 1, 2], total: 17, success: 4 },
-    {
-      name: "이준혁",
-      weekly: ["NA", "NA", "NA", "NA", "NA", "NA", "NA", 4, 3, 2],
-      total: 9,
-      success: 2,
-      joinWeek: 8,
-    },
+    { name: "정지은", weekly: [3, 3, 1, 0, 0, 0, 1, 1, 0, 0], total: 9, success: 2 },
+    { name: "부혜선", weekly: [3, 1, 0, 2, 1, 0, 0, 0, 0, 0], total: 7, success: 1 },
+    { name: "정유성", weekly: [2, 3, 1, 0, 1, 0, 0, 0, 0, 0], total: 7, success: 1 },
+    { name: "김태홍", weekly: [1, 0, 0, 0, 1, 0, 1, 1, 0, 1], total: 5, success: 0 },
+    { name: "황대웅", weekly: [1, 1, 1, 0, 0, 0, 0, 1, 0, 0], total: 4, success: 0 },
+    { name: "엄수현", weekly: [1, 1, 0, 0, 0, 0, 0, 0, 0, 0], total: 2, success: 0 },
   ],
   honors: [
     {
-      rank: "★ MVP · 완벽 개근",
-      name: "남혜민",
-      big: "10/10",
-      detail: "총 30회",
+      rank: "★ MVP · 최다 달성 · 최다 인증",
+      name: "정지은",
+      big: "2/10",
+      detail: "총 9회 · W1~W2 달성",
       gold: true,
     },
     {
-      rank: "★ 최다상 · 최다 인증",
-      name: "안혜린",
-      big: "32회",
-      detail: "7주 성공",
+      rank: "★ 꾸준상 · 1주 달성",
+      name: "부혜선 · 정유성",
+      big: "1/10",
+      detail: "각 7회 · 1주 달성",
     },
     {
-      rank: "★ 꾸준상 · 8주 이상",
-      name: "박창현 · 부혜선",
-      big: "8/10↑",
-      detail: "9주 · 8주 성공",
+      rank: "★ 끝까지상 · 10주차 참여",
+      name: "김태홍",
+      big: "5회",
+      detail: "마지막 10주차 인증 완료",
     },
   ],
   footer: {
-    lead: "주 3회 외국어 학습 챌린지",
-    highlight: "총 193회 인증 완료",
+    lead: "주 3회 외국어 학습 챌린지 6기",
+    highlight: "10주간 총 34회 인증 완료",
     tail: "10주간 수고하셨습니다 📚",
   },
 };
