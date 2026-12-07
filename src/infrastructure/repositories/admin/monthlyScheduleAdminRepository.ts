@@ -1,18 +1,16 @@
-import {
-  collection,
-  doc,
-  setDoc,
-  getDocs,
-  orderBy,
-  query,
-  writeBatch,
-} from "firebase/firestore";
+import { collection, getDocs, orderBy, query } from "firebase/firestore";
 import { db, COLLECTIONS } from "@/infrastructure/firebase";
 import type { MonthlySchedule } from "@/domain/entities";
 import { DEFAULT_MONTHLY_SCHEDULES } from "../monthlyScheduleRepository";
+import {
+  saveMonthlyScheduleAction,
+  saveMonthlySchedulesAction,
+} from "@/app/admin/_actions/content";
 
 /**
  * 월별 일정 관리자 Repository
+ *
+ * 조회는 클라이언트 SDK, 쓰기는 Server Action(서버 권한 검증)으로 처리합니다.
  */
 export class MonthlyScheduleAdminRepository {
   private schedulesRef = collection(db, COLLECTIONS.MONTHLY_SCHEDULES);
@@ -44,30 +42,14 @@ export class MonthlyScheduleAdminRepository {
    * 월별 일정 업데이트 (전체 저장)
    */
   async updateSchedules(schedules: MonthlySchedule[]): Promise<void> {
-    const batch = writeBatch(db);
-
-    for (const schedule of schedules) {
-      const docRef = doc(this.schedulesRef, String(schedule.phase));
-      batch.set(docRef, {
-        phase: schedule.phase,
-        months: schedule.months,
-        activities: schedule.activities,
-      });
-    }
-
-    await batch.commit();
+    await saveMonthlySchedulesAction(schedules);
   }
 
   /**
    * 단일 월별 일정 업데이트
    */
   async updateSchedule(schedule: MonthlySchedule): Promise<void> {
-    const docRef = doc(this.schedulesRef, String(schedule.phase));
-    await setDoc(docRef, {
-      phase: schedule.phase,
-      months: schedule.months,
-      activities: schedule.activities,
-    });
+    await saveMonthlyScheduleAction(schedule);
   }
 
   /**

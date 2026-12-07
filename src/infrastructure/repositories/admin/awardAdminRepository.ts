@@ -1,18 +1,12 @@
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  query,
-  orderBy,
-  serverTimestamp,
-  Timestamp,
-} from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, orderBy } from "firebase/firestore";
 import { db, COLLECTIONS } from "@/infrastructure/firebase";
 import type { Award } from "@/domain/entities";
+import { toActionPayload } from "@/infrastructure/firebase/actionPayload";
+import {
+  addAwardAction,
+  deleteAwardAction,
+  updateAwardAction,
+} from "@/app/admin/_actions/content";
 
 /**
  * 수상 내역 입력 데이터 (id, 시스템 필드 제외)
@@ -22,13 +16,10 @@ type AwardInput = Omit<Award, "id" | "createdAt" | "updatedAt" | "awardDate"> & 
 };
 
 /**
- * 수상 내역 수정 데이터
- */
-type AwardUpdateInput = Partial<Omit<AwardInput, "awardDate"> & { awardDate?: Date }>;
-
-/**
  * Award Admin Repository
- * 관리자 페이지에서 수상 내역 CRUD에 사용
+ *
+ * 조회는 클라이언트 SDK, 쓰기는 Server Action(서버 권한 검증)으로 처리합니다.
+ * awardDate(Date)는 서버에서 Firestore Timestamp로 저장됩니다.
  */
 export class AwardAdminRepository {
   private collectionRef = collection(db, COLLECTIONS.AWARDS);
@@ -59,13 +50,7 @@ export class AwardAdminRepository {
    * 수상 내역 추가
    */
   async addAward(data: AwardInput): Promise<string> {
-    const docRef = await addDoc(this.collectionRef, {
-      ...data,
-      awardDate: Timestamp.fromDate(data.awardDate),
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    return docRef.id;
+    return addAwardAction(toActionPayload(data));
   }
 
   /**
@@ -75,34 +60,21 @@ export class AwardAdminRepository {
     id: string,
     data: Partial<Omit<AwardInput, "awardDate"> & { awardDate?: Date }>
   ): Promise<void> {
-    const docRef = doc(this.collectionRef, id);
-    const updateData: Record<string, unknown> = {
-      ...data,
-      updatedAt: serverTimestamp(),
-    };
-    if (data.awardDate) {
-      updateData.awardDate = Timestamp.fromDate(data.awardDate);
-    }
-    await updateDoc(docRef, updateData);
+    await updateAwardAction(id, toActionPayload(data));
   }
 
   /**
    * 수상 내역 삭제
    */
   async deleteAward(id: string): Promise<void> {
-    const docRef = doc(this.collectionRef, id);
-    await deleteDoc(docRef);
+    await deleteAwardAction(id);
   }
 
   /**
    * 활성화/비활성화 토글
    */
   async toggleActive(id: string, isActive: boolean): Promise<void> {
-    const docRef = doc(this.collectionRef, id);
-    await updateDoc(docRef, {
-      isActive,
-      updatedAt: serverTimestamp(),
-    });
+    await updateAwardAction(id, { isActive });
   }
 }
 
