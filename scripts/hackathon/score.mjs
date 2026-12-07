@@ -4,7 +4,6 @@
  * 실행: node --env-file=.env.local scripts/hackathon/score.mjs <teamId> <score.json> [--by <세션이름>]
  */
 import { readFile } from "node:fs/promises";
-import { doc, getDoc, setDoc } from "firebase/firestore";
 import { COLLECTIONS, HACKATHON_ID, createDb, teamDocId } from "./lib.mjs";
 import { buildScore } from "./rubric.mjs";
 
@@ -26,9 +25,9 @@ async function main() {
   }
   const score = buildScore(JSON.parse(await readFile(file, "utf8")));
   const db = createDb();
-  const submission = await getDoc(doc(db, COLLECTIONS.SUBMISSIONS, teamDocId(teamId)));
-  if (!submission.exists()) throw new Error(`제출물 없음: ${teamId}`);
-  await setDoc(doc(db, COLLECTIONS.SCORES, teamDocId(teamId)), {
+  const submission = await db.collection(COLLECTIONS.SUBMISSIONS).doc(teamDocId(teamId)).get();
+  if (!submission.exists) throw new Error(`제출물 없음: ${teamId}`);
+  await db.collection(COLLECTIONS.SCORES).doc(teamDocId(teamId)).set({
     hackathonId: HACKATHON_ID,
     teamId,
     ...score,

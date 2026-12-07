@@ -17,7 +17,6 @@
 import { spawn } from "node:child_process";
 import { chmodSync, copyFileSync, createWriteStream, existsSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { collection, doc, onSnapshot, query, where } from "firebase/firestore";
 import { COLLECTIONS, HACKATHON_ID, createDb } from "./lib.mjs";
 
 const SHOULD_SPAWN = process.argv.includes("--spawn");
@@ -183,21 +182,21 @@ function scheduleDeadline() {
 function main() {
   const db = createDb();
   if (SHOULD_SPAWN) prepareRunner();
-  onSnapshot(doc(db, COLLECTIONS.HACKATHONS, HACKATHON_ID), (snapshot) => {
+  db.collection(COLLECTIONS.HACKATHONS).doc(HACKATHON_ID).onSnapshot((snapshot) => {
     const next = snapshot.data()?.endAt ?? null;
     if (next === endAt) return;
     endAt = next;
     scheduleDeadline();
   }, (error) => console.error("설정 구독 오류:", error.message));
   const byHackathon = (name) =>
-    query(collection(db, name), where("hackathonId", "==", HACKATHON_ID));
+    db.collection(name).where("hackathonId", "==", HACKATHON_ID);
   let scoresReady = false;
-  onSnapshot(byHackathon(COLLECTIONS.SCORES), (snapshot) => {
+  byHackathon(COLLECTIONS.SCORES).onSnapshot((snapshot) => {
     for (const d of snapshot.docs) scores.set(d.data().teamId, d.data());
     scoresReady = true;
     for (const teamId of submissions.keys()) review(teamId);
   }, (error) => console.error("점수 구독 오류:", error.message));
-  onSnapshot(byHackathon(COLLECTIONS.SUBMISSIONS), (snapshot) => {
+  byHackathon(COLLECTIONS.SUBMISSIONS).onSnapshot((snapshot) => {
     for (const change of snapshot.docChanges()) {
       const data = change.doc.data();
       submissions.set(data.teamId, data);

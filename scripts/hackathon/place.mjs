@@ -14,7 +14,6 @@
  */
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
 import { COLLECTIONS, HACKATHON_ID, createDb, teamDirOf } from "./lib.mjs";
 import { renderSubmission, safeGithub } from "./submission-format.mjs";
 
@@ -50,10 +49,10 @@ function writeSpec(teamDir, team, config, port, round) {
 
 async function main() {
   const db = createDb();
-  const config = (await getDoc(doc(db, COLLECTIONS.HACKATHONS, HACKATHON_ID))).data();
+  const config = (await db.collection(COLLECTIONS.HACKATHONS).doc(HACKATHON_ID).get()).data();
   if (!config) throw new Error(`행사 설정 없음: ${HACKATHON_ID}`);
-  const byHackathon = (name) => query(collection(db, name), where("hackathonId", "==", HACKATHON_ID));
-  const [subs, scores] = await Promise.all([getDocs(byHackathon(COLLECTIONS.SUBMISSIONS)), getDocs(byHackathon(COLLECTIONS.SCORES))]);
+  const byHackathon = (name) => db.collection(name).where("hackathonId", "==", HACKATHON_ID);
+  const [subs, scores] = await Promise.all([byHackathon(COLLECTIONS.SUBMISSIONS).get(), byHackathon(COLLECTIONS.SCORES).get()]);
   const scoreByTeam = new Map(scores.docs.map((d) => [d.data().teamId, d.data()]));
   const placed = [];
   const round = IS_FINAL || Date.now() >= config.endAt ? "final" : "early";

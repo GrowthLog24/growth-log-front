@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { preRegistrationRepository } from "@/infrastructure/repositories";
+import { preRegistrationServerRepository } from "@/infrastructure/repositories/server/preRegistrationServerRepository";
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const id = await preRegistrationRepository.submitPreRegistration({
+    const id = await preRegistrationServerRepository.submitPreRegistration({
       generation,
       name,
       formData,

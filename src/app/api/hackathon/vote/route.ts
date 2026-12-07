@@ -5,8 +5,8 @@ import {
   VOTE_REJECTION_MESSAGES,
   type VoteRejection,
 } from "@/domain/hackathon/rules";
-import { hackathonRepository } from "@/infrastructure/repositories/hackathonRepository";
-import { memberRepository } from "@/infrastructure/repositories/memberRepository";
+import { hackathonServerRepository } from "@/infrastructure/repositories/server/hackathonServerRepository";
+import { memberServerRepository } from "@/infrastructure/repositories/server/memberServerRepository";
 import { getAttendedMemberIds } from "./attendance";
 import {
   parseVoteRequest,
@@ -55,15 +55,15 @@ export async function POST(request: NextRequest) {
   if (!body) return errorResponse(400, { error: "잘못된 요청입니다." });
 
   try {
-    const config = await hackathonRepository.getConfig(CURRENT_HACKATHON_ID);
+    const config = await hackathonServerRepository.getConfig(CURRENT_HACKATHON_ID);
     if (!config || !config.meetingId) {
       return errorResponse(409, { error: VOTE_NOT_READY_MESSAGE });
     }
 
     const [attendedIds, member, hasVoted] = await Promise.all([
       getAttendedMemberIds(config.meetingId),
-      memberRepository.findById(body.memberId),
-      hackathonRepository.hasVoted(CURRENT_HACKATHON_ID, body.memberId),
+      memberServerRepository.findById(body.memberId),
+      hackathonServerRepository.hasVoted(CURRENT_HACKATHON_ID, body.memberId),
     ]);
 
     const rejection = checkVoteEligibility({
@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
     });
     if (rejection || !member) return rejectionResponse(rejection ?? "not-attended");
 
-    const created = await hackathonRepository.createVote({
+    const created = await hackathonServerRepository.createVote({
       hackathonId: CURRENT_HACKATHON_ID,
       memberId: body.memberId,
       memberName: member.memberName,

@@ -2,10 +2,11 @@
  * 해커톤 로컬 스크립트 공용 모듈
  *
  * 실행: node --env-file=.env.local scripts/hackathon/<script>.mjs
- * 웹앱과 같은 Firebase 웹 설정(.env.local)으로 Firestore에 접근한다.
+ * 서버와 같은 Firebase Admin 서비스 계정(.env.local 의 FIREBASE_ADMIN_*)으로 Firestore에 접근한다.
  */
-import { initializeApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
+import { cert, initializeApp } from "firebase-admin/app";
+import { getFirestore } from "firebase-admin/firestore";
+import { readAdminCredentials } from "../../src/infrastructure/firebase/adminCredentials.ts";
 import { resolve as resolvePath } from "node:path";
 
 /** 이번 행사 ID — src/domain/hackathon/constants.ts 의 CURRENT_HACKATHON_ID 와 같아야 한다 */
@@ -22,22 +23,19 @@ export const COLLECTIONS = {
 };
 
 /**
- * Firestore 인스턴스를 만든다. 환경변수가 없으면 즉시 실패한다.
+ * Admin 권한 Firestore 인스턴스를 만든다. 환경변수가 없으면 즉시 실패한다.
  *
- * @returns {import("firebase/firestore").Firestore}
+ * @returns {import("firebase-admin/firestore").Firestore}
  */
 export function createDb() {
-  const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-  const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
-  if (!projectId || !apiKey) {
-    console.error("Firebase 환경변수가 없습니다. --env-file=.env.local 로 실행해 주세요.");
+  let credentials;
+  try {
+    credentials = readAdminCredentials();
+  } catch (error) {
+    console.error(`${error.message}\n--env-file=.env.local 로 실행해 주세요.`);
     process.exit(1);
   }
-  const app = initializeApp({
-    apiKey,
-    projectId,
-    appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-  });
+  const app = initializeApp({ credential: cert(credentials), projectId: credentials.projectId });
   return getFirestore(app);
 }
 
