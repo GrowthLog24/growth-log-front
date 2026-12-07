@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { hackathonRepository } from "@/infrastructure/repositories/hackathonRepository";
+import { saveHackathonConfigAction } from "@/app/admin/_actions/operations";
 import type { Hackathon } from "@/domain/hackathon/types";
 
 /**
@@ -16,7 +16,7 @@ export async function saveConfigPatch(
   successMessage: string
 ): Promise<boolean> {
   try {
-    await hackathonRepository.saveConfig(hackathonId, patch);
+    await saveHackathonConfigAction(hackathonId, patch);
     toast.success(successMessage);
     return true;
   } catch (error) {
