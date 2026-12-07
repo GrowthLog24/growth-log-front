@@ -86,11 +86,18 @@ export default function PreRegisterPage() {
 
     setSubmitting(true);
     try {
-      await preRegistrationRepository.submitPreRegistration({
-        generation: nextGeneration,
-        name: name.trim(),
-        formData,
+      const response = await fetch("/api/pre-registration", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          generation: nextGeneration,
+          name: name.trim(),
+          formData,
+        }),
       });
+      if (!response.ok) {
+        throw new Error(`Pre-registration API responded ${response.status}`);
+      }
       trackEvent("generate_lead", {
         lead_type: "pre_registration",
         generation: nextGeneration,

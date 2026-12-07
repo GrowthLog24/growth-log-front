@@ -9,3 +9,4 @@ export { hackathonServerRepository } from "./hackathonServerRepository";
 export { memberServerRepository } from "./memberServerRepository";
 export { attendanceServerRepository } from "./attendanceServerRepository";
 export { preRegistrationServerRepository } from "./preRegistrationServerRepository";
+export { promotionLinkServerRepository } from "./promotionLinkServerRepository";
