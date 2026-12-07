@@ -120,6 +120,24 @@ export async function setDocument(
 }
 
 /**
+ * 문서를 지정한 ID로 병합 저장합니다 (없으면 생성). updatedAt을 서버 시각으로 갱신합니다.
+ *
+ * @param {string} collection - 컬렉션 이름
+ * @param {string} id - 문서 ID
+ * @param {object} data - 저장할 필드
+ */
+export async function mergeDocument(
+  collection: string,
+  id: string,
+  data: object
+): Promise<void> {
+  await getAdminDb()
+    .collection(collection)
+    .doc(assertDocumentId(id))
+    .set({ ...assertPlainObject(data), ...timestamps({ updatedAt: true }) }, { merge: true });
+}
+
+/**
  * 문서를 삭제합니다.
  *
  * @param {string} collection - 컬렉션 이름
