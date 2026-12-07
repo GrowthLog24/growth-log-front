@@ -3,6 +3,7 @@ import "server-only";
 import { getAdminDb } from "@/infrastructure/firebase/admin";
 import { COLLECTIONS } from "@/infrastructure/firebase/collections";
 import { buildTeamDocId, buildVoteDocId } from "@/domain/hackathon/rules";
+import { assertDocumentId, assertPlainObject } from "./adminWrites";
 import type {
   Hackathon,
   HackathonSecrets,
@@ -15,8 +16,8 @@ type WithoutId<T> = Omit<T, "id">;
 /**
  * 해커톤 Repository — 서버 전용 (Firebase Admin SDK)
  *
- * API route(팀 인증·제출·투표)에서 사용합니다.
- * 실시간 구독과 admin 화면은 클라이언트용 `hackathonRepository`를 사용합니다.
+ * API route(팀 인증·제출·투표)와 admin Server Action(설정·팀 코드 저장)에서 사용합니다.
+ * 실시간 구독은 클라이언트용 `hackathonRepository`를 사용합니다.
  * 시각 필드는 epoch ms(number)로 저장합니다.
  */
 export class HackathonServerRepository {
@@ -51,6 +52,32 @@ export class HackathonServerRepository {
       .doc(hackathonId)
       .get();
     return snapshot.exists ? (snapshot.data() as HackathonSecrets) : null;
+  }
+
+  /**
+   * 행사 설정을 부분 병합 저장합니다. updatedAt은 epoch ms로 기록합니다.
+   *
+   * @param {string} hackathonId - 행사 ID
+   * @param {Partial<WithoutId<Hackathon>>} patch - 저장할 필드
+   */
+  async saveConfig(hackathonId: string, patch: Partial<WithoutId<Hackathon>>): Promise<void> {
+    await this.db
+      .collection(COLLECTIONS.HACKATHONS)
+      .doc(assertDocumentId(hackathonId))
+      .set({ ...assertPlainObject(patch), updatedAt: Date.now() }, { merge: true });
+  }
+
+  /**
+   * 팀 제출 코드를 저장합니다 (문서 전체 교체).
+   *
+   * @param {string} hackathonId - 행사 ID
+   * @param {HackathonSecrets} secrets - 팀 코드
+   */
+  async saveSecrets(hackathonId: string, secrets: HackathonSecrets): Promise<void> {
+    await this.db
+      .collection(COLLECTIONS.HACKATHON_SECRETS)
+      .doc(assertDocumentId(hackathonId))
+      .set(assertPlainObject(secrets));
   }
 
   /**

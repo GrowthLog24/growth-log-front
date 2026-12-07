@@ -10,3 +10,6 @@ export { memberServerRepository } from "./memberServerRepository";
 export { attendanceServerRepository } from "./attendanceServerRepository";
 export { preRegistrationServerRepository } from "./preRegistrationServerRepository";
 export { promotionLinkServerRepository } from "./promotionLinkServerRepository";
+export { meetingServerRepository } from "./meetingServerRepository";
+export { checkinConfigServerRepository } from "./checkinConfigServerRepository";
+export { eventServerRepository } from "./eventServerRepository";
