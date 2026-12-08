@@ -68,6 +68,24 @@ export const COLLECTIONS = {
 
   /** 홍보물 QR 스캔 기록 */
   PROMOTION_LINK_SCANS: "promotionLinkScans",
+
+  /** 라운지 QR 체크인 설정 (현재 체크인 중인 회차 등) */
+  CHECKIN_CONFIG: "checkinConfig",
+
+  /** 해커톤 행사 설정 */
+  HACKATHONS: "hackathons",
+
+  /** 해커톤 팀 제출 코드 (공개 화면에서 읽지 않음) */
+  HACKATHON_SECRETS: "hackathonSecrets",
+
+  /** 해커톤 팀 제출물 */
+  HACKATHON_SUBMISSIONS: "hackathonSubmissions",
+
+  /** 해커톤 AI 채점 결과 */
+  HACKATHON_SCORES: "hackathonScores",
+
+  /** 해커톤 휴먼 인정상 투표 */
+  HACKATHON_VOTES: "hackathonVotes",
 } as const;
 
 /**
@@ -95,4 +113,7 @@ export const DOCUMENT_IDS = {
 
   /** 활동 본문 메인 문서 */
   BODY_MAIN: "main",
+
+  /** 체크인 설정 현재 문서 */
+  CHECKIN_CONFIG_CURRENT: "current",
 } as const;
