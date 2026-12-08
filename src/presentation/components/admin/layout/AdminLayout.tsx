@@ -15,6 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { UserRole } from "@/domain/entities";
 import {
   Sheet,
   SheetContent,
@@ -29,6 +30,7 @@ interface AdminLayoutProps {
     name?: string | null;
     email?: string | null;
     image?: string | null;
+    role?: UserRole | null;
   };
 }
 
@@ -89,7 +91,10 @@ export function AdminLayout({ children, user }: AdminLayoutProps) {
                     </Link>
                   </SheetHeader>
                   <div className="flex-1 overflow-y-auto">
-                    <AdminSidebarNav onNavigate={() => setMobileNavOpen(false)} />
+                    <AdminSidebarNav
+                      role={user?.role}
+                      onNavigate={() => setMobileNavOpen(false)}
+                    />
                   </div>
                 </SheetContent>
               </Sheet>
@@ -142,7 +147,7 @@ export function AdminLayout({ children, user }: AdminLayoutProps) {
       </header>
 
       {/* 사이드바 - 데스크톱(lg 이상)에서만 고정 표시 */}
-      <AdminSidebar />
+      <AdminSidebar role={user?.role} />
 
       {/* 메인 컨텐츠 영역 */}
       <div className="pt-14 lg:ml-56">

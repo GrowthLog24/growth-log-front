@@ -83,7 +83,9 @@ export interface IPreRegistrationRepository {
  */
 export interface IUserRepository {
   getUserByEmail(email: string): Promise<User | null>;
+  listUsers(): Promise<User[]>;
   createUser(user: Omit<User, "createdAt" | "updatedAt">): Promise<User>;
   updateUser(email: string, data: Partial<Omit<User, "email" | "createdAt">>): Promise<void>;
+  deleteUser(email: string): Promise<void>;
   isAdmin(email: string): Promise<boolean>;
 }
