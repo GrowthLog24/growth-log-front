@@ -9,19 +9,18 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import { db, COLLECTIONS } from "@/infrastructure/firebase";
-import { buildTeamDocId, buildVoteDocId } from "@/domain/hackathon/rules";
+import { buildTeamDocId } from "@/domain/hackathon/rules";
 import type {
   Hackathon,
   HackathonScore,
   HackathonSubmission,
-  HackathonVote,
 } from "@/domain/hackathon/types";
 
 /**
  * 해커톤 Repository
  *
  * 공개 화면(제출·대시보드·투표)과 admin 화면의 조회·실시간 구독에 사용한다. (읽기 전용)
- * 쓰기와 팀 코드 조회는 서버(hackathonServerRepository, admin Server Action)가 담당한다.
+ * 쓰기·팀 코드·투표 기록 조회는 서버(hackathonServerRepository, admin Server Action)가 담당한다.
  * 시각 필드는 epoch ms(number)로 저장하므로 직렬화 변환이 필요 없다.
  */
 export class HackathonRepository {
@@ -113,31 +112,6 @@ export class HackathonRepository {
         onChange(snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as HackathonScore)),
       onError
     );
-  }
-
-  /** 투표 실시간 구독 (admin 전용) */
-  subscribeVotes(
-    hackathonId: string,
-    onChange: (votes: HackathonVote[]) => void,
-    onError?: (error: Error) => void
-  ): Unsubscribe {
-    return onSnapshot(
-      query(
-        collection(db, COLLECTIONS.HACKATHON_VOTES),
-        where("hackathonId", "==", hackathonId)
-      ),
-      (snapshot) =>
-        onChange(snapshot.docs.map((d) => ({ id: d.id, ...d.data() }) as HackathonVote)),
-      onError
-    );
-  }
-
-  /** 회원이 이미 투표했는지 */
-  async hasVoted(hackathonId: string, memberId: string): Promise<boolean> {
-    const snapshot = await getDoc(
-      doc(db, COLLECTIONS.HACKATHON_VOTES, buildVoteDocId(hackathonId, memberId))
-    );
-    return snapshot.exists();
   }
 }
 

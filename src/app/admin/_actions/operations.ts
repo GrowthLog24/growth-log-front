@@ -13,7 +13,7 @@
  */
 
 import type { AttendanceStatus, CheckinLocation } from "@/domain/entities";
-import type { Hackathon, HackathonSecrets } from "@/domain/hackathon/types";
+import type { Hackathon, HackathonSecrets, HackathonVote } from "@/domain/hackathon/types";
 import { requireAdminPermission } from "@/infrastructure/auth/requireAdminPermission";
 import { attendanceServerRepository } from "@/infrastructure/repositories/server/attendanceServerRepository";
 import { checkinConfigServerRepository } from "@/infrastructure/repositories/server/checkinConfigServerRepository";
@@ -132,6 +132,12 @@ export async function getHackathonSecretsAction(
 ): Promise<HackathonSecrets | null> {
   await requireAdminPermission(GROUP);
   return hackathonServerRepository.getSecrets(hackathonId);
+}
+
+/** 해커톤 투표 기록 조회 (투표자 정보가 있어 공개 화면에서 읽지 않음) */
+export async function listHackathonVotesAction(hackathonId: string): Promise<HackathonVote[]> {
+  await requireAdminPermission(GROUP);
+  return hackathonServerRepository.listVotes(hackathonId);
 }
 
 /** 해커톤 팀 제출 코드 저장 */

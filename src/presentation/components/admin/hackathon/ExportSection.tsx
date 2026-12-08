@@ -4,12 +4,8 @@ import { toast } from "sonner";
 import { Copy, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type {
-  Hackathon,
-  HackathonScore,
-  HackathonSubmission,
-  HackathonVote,
-} from "@/domain/hackathon/types";
+import type { Hackathon, HackathonScore, HackathonSubmission } from "@/domain/hackathon/types";
+import { listHackathonVotesAction } from "@/app/admin/_actions/operations";
 import { buildExportJson, buildSubmissionsMarkdown } from "@/shared/lib/hackathonExport";
 import { copyToClipboard } from "./copyToClipboard";
 
@@ -17,21 +13,22 @@ interface ExportSectionProps {
   config: Hackathon;
   submissions: readonly HackathonSubmission[];
   scores: readonly HackathonScore[];
-  votes: readonly HackathonVote[];
 }
 
 /**
  * 내보내기: 전체 제출물 Markdown 복사(AI 채점 세션용), 전체 데이터 JSON 다운로드
  */
-export function ExportSection({ config, submissions, scores, votes }: ExportSectionProps) {
+export function ExportSection({ config, submissions, scores }: ExportSectionProps) {
   const copyMarkdown = () =>
     void copyToClipboard(
       buildSubmissionsMarkdown({ hackathon: config, submissions, generatedAt: Date.now() }),
       `제출물 ${submissions.length}건을 Markdown으로 복사했습니다.`
     );
 
-  const downloadJson = () => {
+  const downloadJson = async () => {
     try {
+      // 투표 기록은 구독하지 않으므로 내보낼 때 서버에서 최신 값을 읽습니다.
+      const votes = await listHackathonVotesAction(config.id);
       const exportedAt = Date.now();
       const json = buildExportJson({ hackathon: config, submissions, scores, votes, exportedAt });
       const blob = new Blob([JSON.stringify(json, null, 2)], { type: "application/json" });
@@ -61,7 +58,7 @@ export function ExportSection({ config, submissions, scores, votes }: ExportSect
         <Button onClick={copyMarkdown}>
           <Copy className="mr-1 h-4 w-4" /> 전체 제출물 Markdown 복사
         </Button>
-        <Button variant="outline" onClick={downloadJson}>
+        <Button variant="outline" onClick={() => void downloadJson()}>
           <Download className="mr-1 h-4 w-4" /> JSON 다운로드
         </Button>
       </CardContent>
