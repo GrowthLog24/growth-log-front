@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { hackathonRepository } from "@/infrastructure/repositories/hackathonRepository";
 import {
   getHackathonSecretsAction,
+  listHackathonVotesAction,
   saveHackathonSecretsAction,
 } from "@/app/admin/_actions/operations";
 import { meetingAdminRepository } from "@/infrastructure/repositories/admin/meetingAdminRepository";
@@ -25,7 +26,17 @@ export interface HackathonLiveData {
   config: Hackathon | null | undefined;
   submissions: HackathonSubmission[];
   scores: HackathonScore[];
-  votes: HackathonVote[];
+}
+
+/** 휴먼 투표 집계 상태 */
+export interface HackathonVotesState {
+  /** null = 집계 꺼짐(조회하지 않음) */
+  votes: HackathonVote[] | null;
+  loading: boolean;
+  /** 마지막 조회가 실패했는지 */
+  failed: boolean;
+  /** 서버에서 투표 기록을 다시 읽습니다. (집계가 켜져 있을 때만) */
+  reloadVotes: () => Promise<void>;
 }
 
 /** 1회 조회 데이터 */
@@ -60,7 +71,7 @@ function reportError(label: string) {
 }
 
 /**
- * 해커톤 설정·제출물·채점·투표를 실시간 구독합니다.
+ * 해커톤 설정·제출물·채점을 실시간 구독합니다.
  *
  * @param {string} hackathonId - 행사 ID
  * @returns {HackathonLiveData} 구독 중인 데이터
@@ -69,7 +80,6 @@ export function useHackathonLiveData(hackathonId: string): HackathonLiveData {
   const [config, setConfig] = useState<Hackathon | null | undefined>(undefined);
   const [submissions, setSubmissions] = useState<HackathonSubmission[]>([]);
   const [scores, setScores] = useState<HackathonScore[]>([]);
-  const [votes, setVotes] = useState<HackathonVote[]>([]);
 
   useEffect(() => {
     const unsubscribers = [
@@ -83,12 +93,67 @@ export function useHackathonLiveData(hackathonId: string): HackathonLiveData {
         reportError("제출물")
       ),
       hackathonRepository.subscribeScores(hackathonId, setScores, reportError("채점 결과")),
-      hackathonRepository.subscribeVotes(hackathonId, setVotes, reportError("투표")),
     ];
     return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
   }, [hackathonId]);
 
-  return { config, submissions, scores, votes };
+  return { config, submissions, scores };
+}
+
+/**
+ * 휴먼 투표 기록을 서버에서 조회합니다.
+ * 집계를 켰을 때 한 번 불러오고, 이후에는 reloadVotes로만 다시 읽습니다. (주기 조회 없음)
+ *
+ * @param {string} hackathonId - 행사 ID
+ * @param {boolean} enabled - 집계 켜짐 여부 (false면 조회하지 않고 votes는 null)
+ * @returns {HackathonVotesState} 투표 기록과 재조회 함수
+ */
+export function useHackathonVotes(hackathonId: string, enabled: boolean): HackathonVotesState {
+  const [votes, setVotes] = useState<HackathonVote[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const reloadVotes = useCallback(async () => {
+    if (!enabled) return;
+    setLoading(true);
+    try {
+      setVotes(await listHackathonVotesAction(hackathonId));
+      setFailed(false);
+    } catch (error) {
+      setFailed(true);
+      console.error("[hackathon-admin] 투표", error);
+      toast.error("투표 기록을 불러오지 못했습니다.");
+    } finally {
+      setLoading(false);
+    }
+  }, [enabled, hackathonId]);
+
+  useEffect(() => {
+    if (!enabled) {
+      setVotes(null);
+      setFailed(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    listHackathonVotesAction(hackathonId)
+      .then((result) => {
+        if (!cancelled) setVotes(result);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setFailed(true);
+        console.error("[hackathon-admin] 투표", error);
+        toast.error("투표 기록을 불러오지 못했습니다.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, hackathonId]);
+
+  return { votes, loading, failed, reloadVotes };
 }
 
 /**

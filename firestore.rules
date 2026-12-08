@@ -1,0 +1,59 @@
+rules_version = '2';
+
+// Growth Log Firestore 보안 규칙
+//
+// - 모든 쓰기는 서버(Firebase Admin SDK: Route Handler, Server Action, 스크립트)에서만 합니다.
+//   Admin SDK는 이 규칙을 거치지 않으므로, 브라우저(클라이언트 SDK)의 쓰기는 전부 거부합니다.
+// - 브라우저는 공개 화면·어드민 화면에 보여 주는 컬렉션만 읽을 수 있습니다.
+// - 여기에 없는 컬렉션은 읽기·쓰기 모두 거부합니다.
+//   (users, preRegistrations, hackathonSecrets, hackathonVotes 등은 서버에서만 다룹니다)
+//
+// 새 컬렉션을 브라우저에서 읽어야 하면 아래 목록에 추가하세요.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- 공개 콘텐츠 (읽기 전용) ----------
+    match /siteConfig/{docId} { allow read: if true; }
+    match /stats/{docId} { allow read: if true; }
+    match /notices/{docId} { allow read: if true; }
+    match /faqs/{docId} { allow read: if true; }
+    match /faqCategories/{docId} { allow read: if true; }
+    match /testimonials/{docId} { allow read: if true; }
+    match /monthlySchedules/{docId} { allow read: if true; }
+    match /communityBlogs/{docId} { allow read: if true; }
+    match /awards/{docId} { allow read: if true; }
+    match /events/{docId} { allow read: if true; }
+
+    match /activities/{activityId} {
+      allow read: if true;
+      // 활동 본문: activities/{activityId}/body/main
+      match /body/{docId} { allow read: if true; }
+    }
+
+    match /recruitments/{generation} {
+      allow read: if true;
+      // OT 일정: recruitments/{generation}/otSchedules/{otId}
+      match /otSchedules/{otId} { allow read: if true; }
+    }
+
+    // 사전등록 폼 구성 (신청자 응답은 preRegistrations — 서버 전용)
+    match /preRegistrationConfig/{docId} { allow read: if true; }
+    match /preRegistrationFormFields/{docId} { allow read: if true; }
+
+    // ---------- 멤버·정기모임 (공개 업적 페이지, QR 체크인 화면) ----------
+    match /members/{docId} { allow read: if true; }
+    match /meetings/{docId} { allow read: if true; }
+    match /attendances/{docId} { allow read: if true; }
+    match /checkinConfig/{docId} { allow read: if true; }
+
+    // ---------- 해커톤 (공개 제출·라이브·투표 화면) ----------
+    match /hackathons/{docId} { allow read: if true; }
+    match /hackathonSubmissions/{docId} { allow read: if true; }
+    match /hackathonScores/{docId} { allow read: if true; }
+
+    // ---------- 홍보물 QR (어드민 화면 조회) ----------
+    match /promotionLinks/{docId} { allow read: if true; }
+    match /promotionLinkScans/{docId} { allow read: if true; }
+  }
+}

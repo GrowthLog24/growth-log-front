@@ -1,6 +1,10 @@
 "use client";
 
+import { Loader2, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -15,13 +19,68 @@ import { formatKstTime } from "@/shared/lib/hackathonExport";
 
 interface VotesSectionProps {
   teams: readonly HackathonTeam[];
+  /** null = 집계 꺼짐 */
+  votes: readonly HackathonVote[] | null;
+  enabled: boolean;
+  loading: boolean;
+  failed: boolean;
+  onEnabledChange: (next: boolean) => void;
+  onReload: () => Promise<void>;
+}
+
+interface VotesResultProps {
+  teams: readonly HackathonTeam[];
   votes: readonly HackathonVote[];
 }
 
 /**
- * 휴먼 투표 집계 (admin 전용): 팀별 득표 순위, 총 투표 수, 투표자 목록
+ * 휴먼 투표 집계 (admin 전용): 집계 온오프 스위치, 팀별 득표 순위, 투표자 목록
+ * 집계를 켰을 때만 서버에서 투표 기록을 불러옵니다.
  */
-export function VotesSection({ teams, votes }: VotesSectionProps) {
+export function VotesSection({
+  teams,
+  votes,
+  enabled,
+  loading,
+  failed,
+  onEnabledChange,
+  onReload,
+}: VotesSectionProps) {
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+        <div className="space-y-0.5">
+          <Label htmlFor="hk-votes-tally" className="text-sm font-semibold">
+            투표 집계 보기
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            켜면 투표 기록을 한 번 불러옵니다. 최신 값은 새로고침 버튼으로 다시 불러오세요.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {enabled && (
+            <Button variant="outline" size="sm" onClick={() => void onReload()} disabled={loading}>
+              {loading ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1 h-4 w-4" />}
+              새로고침
+            </Button>
+          )}
+          <Switch id="hk-votes-tally" checked={enabled} onCheckedChange={onEnabledChange} />
+        </div>
+      </div>
+      {enabled && votes === null && failed && !loading && (
+        <p className="py-8 text-sm text-destructive">투표 기록을 불러오지 못했습니다. 새로고침을 눌러 주세요.</p>
+      )}
+      {enabled && votes === null && !failed && (
+        <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> 투표 기록을 불러오는 중…
+        </div>
+      )}
+      {enabled && votes !== null && <VotesResult teams={teams} votes={votes} />}
+    </div>
+  );
+}
+
+function VotesResult({ teams, votes }: VotesResultProps) {
   const tally = tallyVotes(teams, votes);
   const maxCount = Math.max(1, ...tally.map((row) => row.count));
   const knownIds = new Set(teams.map((team) => team.id));
@@ -61,7 +120,7 @@ export function VotesSection({ teams, votes }: VotesSectionProps) {
   );
 }
 
-function VoterListCard({ teams, votes }: VotesSectionProps) {
+function VoterListCard({ teams, votes }: VotesResultProps) {
   const sorted = [...votes].sort((a, b) => a.createdAt - b.createdAt);
   const teamName = (teamId: string) => teams.find((team) => team.id === teamId)?.name ?? teamId;
 

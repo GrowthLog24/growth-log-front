@@ -12,6 +12,7 @@ import {
   useHackathonLiveData,
   useHackathonReferenceData,
   useHackathonSecrets,
+  useHackathonVotes,
 } from "./useHackathonAdminData";
 import { ControlSection } from "./ControlSection";
 import { TeamsSection } from "./TeamsSection";
@@ -25,13 +26,15 @@ interface HackathonConsoleProps {
 }
 
 /**
- * /admin/hackathon 운영 콘솔. 설정·제출·채점·투표를 실시간 구독해 탭으로 보여줍니다.
+ * /admin/hackathon 운영 콘솔. 설정·제출·채점은 실시간 구독, 투표는 집계를 켰을 때만 서버에서 조회합니다.
  */
 export function HackathonConsole({ hackathonId }: HackathonConsoleProps) {
   const live = useHackathonLiveData(hackathonId);
   const reference = useHackathonReferenceData();
   const { secrets, updateCodes, reloadSecrets } = useHackathonSecrets(hackathonId);
-  const { config, submissions, scores, votes } = live;
+  const { config, submissions, scores } = live;
+  const [votesEnabled, setVotesEnabled] = useState(false);
+  const { votes, loading: votesLoading, failed: votesFailed, reloadVotes } = useHackathonVotes(hackathonId, votesEnabled);
 
   return (
     <div className="space-y-6">
@@ -53,7 +56,7 @@ export function HackathonConsole({ hackathonId }: HackathonConsoleProps) {
             <TabsTrigger value="teams">팀 & 코드 ({config.teams.length})</TabsTrigger>
             <TabsTrigger value="submissions">제출 현황 ({submissions.length})</TabsTrigger>
             <TabsTrigger value="scores">AI 채점 ({scores.length})</TabsTrigger>
-            <TabsTrigger value="votes">휴먼 투표 ({votes.length})</TabsTrigger>
+            <TabsTrigger value="votes">휴먼 투표{votes ? ` (${votes.length})` : ""}</TabsTrigger>
             <TabsTrigger value="export">내보내기</TabsTrigger>
           </TabsList>
           <TabsContent value="control">
@@ -82,10 +85,18 @@ export function HackathonConsole({ hackathonId }: HackathonConsoleProps) {
             <ScoresSection teams={config.teams} submissions={submissions} scores={scores} />
           </TabsContent>
           <TabsContent value="votes">
-            <VotesSection teams={config.teams} votes={votes} />
+            <VotesSection
+              teams={config.teams}
+              votes={votes}
+              enabled={votesEnabled}
+              loading={votesLoading}
+              failed={votesFailed}
+              onEnabledChange={setVotesEnabled}
+              onReload={reloadVotes}
+            />
           </TabsContent>
           <TabsContent value="export">
-            <ExportSection config={config} submissions={submissions} scores={scores} votes={votes} />
+            <ExportSection config={config} submissions={submissions} scores={scores} />
           </TabsContent>
         </Tabs>
       )}

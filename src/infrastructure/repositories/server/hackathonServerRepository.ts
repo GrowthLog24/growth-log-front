@@ -120,6 +120,24 @@ export class HackathonServerRepository {
   }
 
   /**
+   * 행사의 전체 투표 기록을 조회합니다. (투표자 정보 포함 — admin 전용)
+   *
+   * @param {string} hackathonId - 행사 ID
+   * @returns {Promise<HackathonVote[]>} 투표 목록
+   */
+  async listVotes(hackathonId: string): Promise<HackathonVote[]> {
+    const snapshot = await this.db
+      .collection(COLLECTIONS.HACKATHON_VOTES)
+      .where("hackathonId", "==", hackathonId)
+      .get();
+    const votes: HackathonVote[] = [];
+    for (const doc of snapshot.docs) {
+      votes.push({ id: doc.id, ...doc.data() } as HackathonVote);
+    }
+    return votes;
+  }
+
+  /**
    * 회원이 이미 투표했는지 확인합니다.
    *
    * @param {string} hackathonId - 행사 ID
