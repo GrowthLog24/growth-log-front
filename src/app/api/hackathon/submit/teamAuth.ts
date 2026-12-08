@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { CURRENT_HACKATHON_ID } from "@/domain/hackathon/constants";
 import type { Hackathon, HackathonTeam } from "@/domain/hackathon/types";
-import { hackathonRepository } from "@/infrastructure/repositories/hackathonRepository";
+import { hackathonServerRepository } from "@/infrastructure/repositories/server/hackathonServerRepository";
 
 /** 팀 인증 결과 */
 export type TeamAuthResult =
@@ -59,8 +59,8 @@ export async function authorizeTeam(
   }
 
   const [config, secrets] = await Promise.all([
-    hackathonRepository.getConfig(CURRENT_HACKATHON_ID),
-    hackathonRepository.getSecrets(CURRENT_HACKATHON_ID),
+    hackathonServerRepository.getConfig(CURRENT_HACKATHON_ID),
+    hackathonServerRepository.getSecrets(CURRENT_HACKATHON_ID),
   ]);
   if (!config) {
     return { ok: false, response: jsonError("행사 정보를 찾을 수 없습니다.", 404) };

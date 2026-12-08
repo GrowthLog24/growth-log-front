@@ -88,8 +88,6 @@ export function MemberCheckInGate({
     <MemberCheckIn
       meetingId={resolved.meeting.id}
       meetingTitle={resolved.meeting.title}
-      meetingGeneration={resolved.meeting.generation}
-      meetingRound={resolved.meeting.round}
       memberId={memberId}
       memberName={memberName}
     />

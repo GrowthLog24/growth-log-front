@@ -1,25 +1,18 @@
-import { doc, setDoc, serverTimestamp } from "firebase/firestore";
-import { db, COLLECTIONS, DOCUMENT_IDS } from "@/infrastructure/firebase";
 import type { Stats } from "@/domain/entities";
+import { toActionPayload } from "@/infrastructure/firebase/actionPayload";
+import { updateStatsAction } from "@/app/admin/_actions/siteSettings";
 
 /**
  * 통계 관리자 Repository
- * 조회는 기존 statsRepository 사용
+ *
+ * 조회는 기존 statsRepository를 사용하고, 쓰기는 Server Action(서버 권한 검증)으로 처리합니다.
  */
 export class StatsAdminRepository {
   /**
-   * 통계 업데이트
+   * 통계 업데이트 (병합 저장)
    */
   async updateStats(data: Omit<Stats, "updatedAt">): Promise<void> {
-    const docRef = doc(db, COLLECTIONS.STATS, DOCUMENT_IDS.STATS_MAIN);
-    await setDoc(
-      docRef,
-      {
-        ...data,
-        updatedAt: serverTimestamp(),
-      },
-      { merge: true }
-    );
+    await updateStatsAction(toActionPayload(data) as Record<string, unknown>);
   }
 }
 

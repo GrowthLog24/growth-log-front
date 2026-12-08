@@ -2,9 +2,6 @@
 
 import { useState } from "react";
 import { MapPin, Check, Loader2, AlertCircle } from "lucide-react";
-import { isInCheckinArea } from "@/domain/checkin/geo";
-import { attendanceAdminRepository } from "@/infrastructure/repositories/admin";
-import { checkinConfigRepository } from "@/infrastructure/repositories";
 
 /**
  * QR 체크인 배너 Props
@@ -14,10 +11,6 @@ interface MemberCheckInProps {
   meetingId: string;
   /** 회차 제목 (표시용) */
   meetingTitle: string;
-  /** 회차 기수 (출결 비정규화 필드) */
-  meetingGeneration: number;
-  /** 회차 번호 (출결 비정규화 필드) */
-  meetingRound: number;
   /** 회원 문서 ID */
   memberId: string;
   /** 회원 이름 (표시용) */
@@ -54,14 +47,13 @@ function formatNow(): string {
  * 라운지 QR 출석 체크 배너.
  *
  * 명찰 QR로 업적 페이지에 진입한 회원이 [출석하기]를 누르면
- * 기기 위치를 확인해 허용 장소(기본: 강남구 라운지, 운영자 지정 시 그 장소 반경) 안일 때만 해당 회차 출결을
+ * 기기 위치를 `/api/checkin`으로 보냅니다. 서버가 체크인 개방 여부와 허용 장소
+ * (기본: 강남구 라운지, 운영자 지정 시 그 장소 반경)를 확인해 해당 회차 출결을
  * "present"로 기록합니다. 실패 시 담당자에게 문의하도록 안내합니다.
  */
 export function MemberCheckIn({
   meetingId,
   meetingTitle,
-  meetingGeneration,
-  meetingRound,
   memberId,
   memberName,
 }: MemberCheckInProps) {
@@ -84,33 +76,21 @@ export function MemberCheckIn({
         const { latitude, longitude } = position.coords;
 
         try {
-          // 제출 시점에 체크인이 여전히 이 회차로 열려 있는지 재확인합니다.
-          // (운영자가 그새 체크인을 닫았거나 다른 회차로 바꿨을 수 있음)
-          const current = await checkinConfigRepository.getCurrent();
-          if (!current || !current.open || current.meetingId !== meetingId) {
-            setState({ kind: "error", reason: "체크인이 마감되었어요" });
-            return;
-          }
-
-          // 운영자가 지정한 장소가 있으면 그 반경, 없으면 강남구로 판정합니다.
-          if (!isInCheckinArea(latitude, longitude, current.location)) {
-            const place = current.location?.address ?? "라운지(강남구)";
+          // 체크인 개방 여부·대상 회차·허용 장소 판정과 기록은 서버(/api/checkin)가 합니다.
+          setState({ kind: "working", message: "출석 기록 중…" });
+          const response = await fetch("/api/checkin", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ meetingId, memberId, latitude, longitude }),
+          });
+          if (!response.ok) {
+            const result = (await response.json().catch(() => null)) as { error?: string } | null;
             setState({
               kind: "error",
-              reason: `현재 위치가 모임 장소(${place}) 근처가 아니에요`,
+              reason: result?.error ?? "출석 기록 중 오류가 났어요",
             });
             return;
           }
-
-          setState({ kind: "working", message: "출석 기록 중…" });
-          await attendanceAdminRepository.saveMany(
-            {
-              id: meetingId,
-              generation: meetingGeneration,
-              round: meetingRound,
-            },
-            [{ memberId, status: "present" }]
-          );
           setState({ kind: "done", time: formatNow() });
           setShowPopup(true);
         } catch (error) {

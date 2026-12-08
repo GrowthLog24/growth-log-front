@@ -1,17 +1,11 @@
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  serverTimestamp,
-  query,
-  orderBy,
-} from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, orderBy } from "firebase/firestore";
 import { db, COLLECTIONS } from "@/infrastructure/firebase";
 import type { Member, MemberType } from "@/domain/entities";
+import {
+  createMemberAction,
+  deleteMemberAction,
+  updateMemberAction,
+} from "@/app/admin/_actions/members";
 
 /**
  * 회원 구분 계산
@@ -26,6 +20,8 @@ export function calculateMemberType(
 
 /**
  * 멤버 관리자 Repository
+ *
+ * 조회는 클라이언트 SDK(공개 프로필 정보), 쓰기는 Server Action(서버 권한 검증)으로 처리합니다.
  */
 export class MemberAdminRepository {
   private collectionRef = collection(db, COLLECTIONS.MEMBERS);
@@ -63,19 +59,7 @@ export class MemberAdminRepository {
     bio?: string;
     field?: string;
   }): Promise<string> {
-    const docRef = await addDoc(this.collectionRef, {
-      memberName: data.memberName,
-      generation: data.generation,
-      memberType: data.memberType,
-      isActive: data.isActive,
-      // Firestore는 undefined 값을 거부하므로 비어 있으면 빈 문자열로 저장합니다.
-      profileImageUrl: data.profileImageUrl ?? "",
-      bio: data.bio ?? "",
-      field: data.field ?? "",
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    return docRef.id;
+    return createMemberAction(data);
   }
 
   /**
@@ -93,19 +77,14 @@ export class MemberAdminRepository {
       field?: string;
     }
   ): Promise<void> {
-    const docRef = doc(this.collectionRef, id);
-    await updateDoc(docRef, {
-      ...data,
-      updatedAt: serverTimestamp(),
-    });
+    await updateMemberAction(id, data);
   }
 
   /**
    * 멤버 삭제
    */
   async delete(id: string): Promise<void> {
-    const docRef = doc(this.collectionRef, id);
-    await deleteDoc(docRef);
+    await deleteMemberAction(id);
   }
 }
 

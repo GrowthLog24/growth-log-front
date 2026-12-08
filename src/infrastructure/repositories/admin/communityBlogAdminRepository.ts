@@ -1,20 +1,17 @@
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  query,
-  orderBy,
-  serverTimestamp,
-} from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, orderBy } from "firebase/firestore";
 import { db, COLLECTIONS } from "@/infrastructure/firebase";
 import type { CommunityBlog, CommunityBlogPlatform } from "@/domain/entities";
+import { toActionPayload } from "@/infrastructure/firebase/actionPayload";
+import {
+  addCommunityBlogAction,
+  deleteCommunityBlogAction,
+  updateCommunityBlogAction,
+} from "@/app/admin/_actions/content";
 
 /**
  * 커뮤니티 블로그 관리자 Repository
+ *
+ * 조회는 클라이언트 SDK, 쓰기는 Server Action(서버 권한 검증)으로 처리합니다.
  */
 export class CommunityBlogAdminRepository {
   private collectionRef = collection(db, COLLECTIONS.COMMUNITY_BLOGS);
@@ -52,19 +49,7 @@ export class CommunityBlogAdminRepository {
     generation: number;
     publishedAt: Date;
   }): Promise<string> {
-    const docRef = await addDoc(this.collectionRef, {
-      title: data.title,
-      url: data.url,
-      platform: data.platform,
-      thumbnailUrl: data.thumbnailUrl,
-      generation: data.generation,
-      publishedAt: data.publishedAt,
-      order: 0,
-      isActive: true,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    return docRef.id;
+    return addCommunityBlogAction(toActionPayload(data));
   }
 
   /**
@@ -83,30 +68,21 @@ export class CommunityBlogAdminRepository {
       isActive: boolean;
     }>
   ): Promise<void> {
-    const docRef = doc(this.collectionRef, id);
-    await updateDoc(docRef, {
-      ...data,
-      updatedAt: serverTimestamp(),
-    });
+    await updateCommunityBlogAction(id, toActionPayload(data));
   }
 
   /**
    * 커뮤니티 블로그 삭제
    */
   async deleteBlog(id: string): Promise<void> {
-    const docRef = doc(this.collectionRef, id);
-    await deleteDoc(docRef);
+    await deleteCommunityBlogAction(id);
   }
 
   /**
    * 활성화/비활성화 토글
    */
   async toggleActive(id: string, isActive: boolean): Promise<void> {
-    const docRef = doc(this.collectionRef, id);
-    await updateDoc(docRef, {
-      isActive,
-      updatedAt: serverTimestamp(),
-    });
+    await updateCommunityBlogAction(id, { isActive });
   }
 }
 

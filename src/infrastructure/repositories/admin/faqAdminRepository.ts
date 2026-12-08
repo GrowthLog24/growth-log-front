@@ -1,23 +1,22 @@
-import {
-  collection,
-  doc,
-  getDocs,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  serverTimestamp,
-  query,
-  orderBy,
-  where,
-} from "firebase/firestore";
+import { collection, getDocs, query, orderBy, where } from "firebase/firestore";
 import { db, COLLECTIONS } from "@/infrastructure/firebase";
 import type { FAQ } from "@/domain/entities";
+import { toActionPayload } from "@/infrastructure/firebase/actionPayload";
+import {
+  createFAQAction,
+  createFAQWithAutoOrderAction,
+  deleteFAQAction,
+  updateFAQAction,
+  updateFAQsOrderAction,
+} from "@/app/admin/_actions/content";
 
 type FAQInput = Omit<FAQ, "id" | "updatedAt">;
 type FAQCreateInput = Omit<FAQInput, "order">;
 
 /**
  * FAQ 관리자 Repository
+ *
+ * 조회는 클라이언트 SDK, 쓰기는 Server Action(서버 권한 검증)으로 처리합니다.
  */
 export class FAQAdminRepository {
   private faqsRef = collection(db, COLLECTIONS.FAQS);
@@ -38,30 +37,21 @@ export class FAQAdminRepository {
    * FAQ 생성
    */
   async createFAQ(data: FAQInput): Promise<string> {
-    const docRef = await addDoc(this.faqsRef, {
-      ...data,
-      updatedAt: serverTimestamp(),
-    });
-    return docRef.id;
+    return createFAQAction(toActionPayload(data));
   }
 
   /**
    * FAQ 수정
    */
   async updateFAQ(id: string, data: Partial<FAQInput>): Promise<void> {
-    const docRef = doc(this.faqsRef, id);
-    await updateDoc(docRef, {
-      ...data,
-      updatedAt: serverTimestamp(),
-    });
+    await updateFAQAction(id, toActionPayload(data));
   }
 
   /**
    * FAQ 삭제
    */
   async deleteFAQ(id: string): Promise<void> {
-    const docRef = doc(this.faqsRef, id);
-    await deleteDoc(docRef);
+    await deleteFAQAction(id);
   }
 
   /**
@@ -88,38 +78,17 @@ export class FAQAdminRepository {
   }
 
   /**
-   * 해당 카테고리의 다음 순서 반환
-   */
-  async getNextOrder(category: string): Promise<number> {
-    const faqs = await this.getFAQsByCategory(category);
-    if (faqs.length === 0) return 0;
-    const maxOrder = Math.max(...faqs.map((f) => f.order));
-    return maxOrder + 1;
-  }
-
-  /**
-   * FAQ 생성 (순서 자동 지정)
+   * FAQ 생성 (카테고리 안에서 순서 자동 지정, 서버에서 계산)
    */
   async createFAQWithAutoOrder(data: FAQCreateInput): Promise<string> {
-    const nextOrder = await this.getNextOrder(data.category);
-    const docRef = await addDoc(this.faqsRef, {
-      ...data,
-      order: nextOrder,
-      updatedAt: serverTimestamp(),
-    });
-    return docRef.id;
+    return createFAQWithAutoOrderAction(toActionPayload(data));
   }
 
   /**
    * FAQ 순서 일괄 업데이트
    */
   async updateFAQsOrder(faqOrders: { id: string; order: number }[]): Promise<void> {
-    await Promise.all(
-      faqOrders.map(({ id, order }) => {
-        const docRef = doc(this.faqsRef, id);
-        return updateDoc(docRef, { order, updatedAt: serverTimestamp() });
-      })
-    );
+    await updateFAQsOrderAction(faqOrders);
   }
 }
 

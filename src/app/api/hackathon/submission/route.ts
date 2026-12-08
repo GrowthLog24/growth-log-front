@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { CURRENT_HACKATHON_ID } from "@/domain/hackathon/constants";
-import { hackathonRepository } from "@/infrastructure/repositories/hackathonRepository";
+import { hackathonServerRepository } from "@/infrastructure/repositories/server/hackathonServerRepository";
 import {
   authorizeTeam,
   jsonError,
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     const auth = await authorizeTeam(body);
     if (!auth.ok) return auth.response;
 
-    const submission = await hackathonRepository.getSubmission(
+    const submission = await hackathonServerRepository.getSubmission(
       CURRENT_HACKATHON_ID,
       auth.team.id
     );

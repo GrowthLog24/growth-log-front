@@ -76,7 +76,6 @@ export interface ITestimonialRepository {
  */
 export interface IPreRegistrationRepository {
   getConfigByGeneration(generation: number): Promise<PreRegistrationConfig | null>;
-  submitPreRegistration(data: { generation: number; name: string; formData: Record<string, string> }): Promise<string>;
 }
 
 /**

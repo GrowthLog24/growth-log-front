@@ -3,16 +3,17 @@ import {
   doc,
   getDoc,
   getDocs,
-  addDoc,
-  updateDoc,
-  deleteDoc,
   query,
   where,
   orderBy,
-  serverTimestamp,
-  Timestamp,
 } from "firebase/firestore";
 import { db, COLLECTIONS } from "@/infrastructure/firebase";
+import { toActionPayload } from "@/infrastructure/firebase/actionPayload";
+import {
+  addActivityAction,
+  deleteActivityAction,
+  updateActivityAction,
+} from "@/app/admin/_actions/content";
 import type {
   Activity,
   ActivityCategory,
@@ -25,7 +26,9 @@ import type {
 } from "@/domain/entities";
 
 /**
- * 활동 기록자 Repository
+ * 활동 기록 관리자 Repository
+ *
+ * 조회는 클라이언트 SDK, 쓰기는 Server Action(서버 권한 검증)으로 처리합니다.
  */
 export class ActivityAdminRepository {
   private collectionRef = collection(db, COLLECTIONS.ACTIVITIES);
@@ -68,128 +71,75 @@ export class ActivityAdminRepository {
     return { id: snapshot.id, ...snapshot.data() } as Activity;
   }
 
+  // ==================== 쓰기 (Server Action) ====================
+  // 날짜(Date)·Timestamp는 toActionPayload로 Date로 넘기고, 서버에서 Timestamp로 저장합니다.
+
+  private add<T extends object>(category: ActivityCategory, data: T): Promise<string> {
+    return addActivityAction(category, toActionPayload(data) as Record<string, unknown>);
+  }
+
+  private async update<T extends object>(id: string, data: T): Promise<void> {
+    await updateActivityAction(id, toActionPayload(data) as Record<string, unknown>);
+  }
+
   // ==================== 프로젝트 ====================
 
   async addProject(data: Omit<ProjectActivity, "id" | "category" | "createdAt" | "updatedAt">): Promise<string> {
-    const docRef = await addDoc(this.collectionRef, {
-      ...data,
-      category: "project",
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    return docRef.id;
+    return this.add("project", data);
   }
 
   async updateProject(id: string, data: Partial<Omit<ProjectActivity, "id" | "category" | "createdAt" | "updatedAt">>): Promise<void> {
-    const docRef = doc(this.collectionRef, id);
-    await updateDoc(docRef, {
-      ...data,
-      updatedAt: serverTimestamp(),
-    });
+    await this.update(id, data);
   }
 
   // ==================== 학사 스터디 ====================
 
   async addStudy(data: Omit<StudyActivity, "id" | "category" | "createdAt" | "updatedAt">): Promise<string> {
-    const docRef = await addDoc(this.collectionRef, {
-      ...data,
-      category: "study",
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    return docRef.id;
+    return this.add("study", data);
   }
 
   async updateStudy(id: string, data: Partial<Omit<StudyActivity, "id" | "category" | "createdAt" | "updatedAt">>): Promise<void> {
-    const docRef = doc(this.collectionRef, id);
-    await updateDoc(docRef, {
-      ...data,
-      updatedAt: serverTimestamp(),
-    });
+    await this.update(id, data);
   }
 
   // ==================== 성장일지 ====================
 
   async addGrowthLog(data: Omit<GrowthLogActivity, "id" | "category" | "createdAt" | "updatedAt">): Promise<string> {
-    const docRef = await addDoc(this.collectionRef, {
-      ...data,
-      category: "growth-log",
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    return docRef.id;
+    return this.add("growth-log", data);
   }
 
   async updateGrowthLog(id: string, data: Partial<Omit<GrowthLogActivity, "id" | "category" | "createdAt" | "updatedAt">>): Promise<void> {
-    const docRef = doc(this.collectionRef, id);
-    await updateDoc(docRef, {
-      ...data,
-      updatedAt: serverTimestamp(),
-    });
+    await this.update(id, data);
   }
 
   // ==================== 전문가 특강 ====================
 
   async addLecture(data: Omit<LectureActivity, "id" | "category" | "createdAt" | "updatedAt" | "lectureDate"> & { lectureDate: Date }): Promise<string> {
-    const docRef = await addDoc(this.collectionRef, {
-      ...data,
-      lectureDate: Timestamp.fromDate(data.lectureDate),
-      category: "lecture",
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    return docRef.id;
+    return this.add("lecture", data);
   }
 
   async updateLecture(id: string, data: Partial<Omit<LectureActivity, "id" | "category" | "createdAt" | "updatedAt" | "lectureDate"> & { lectureDate?: Date }>): Promise<void> {
-    const docRef = doc(this.collectionRef, id);
-    const updateData: Record<string, unknown> = { ...data, updatedAt: serverTimestamp() };
-    if (data.lectureDate) {
-      updateData.lectureDate = Timestamp.fromDate(data.lectureDate);
-    }
-    await updateDoc(docRef, updateData);
+    await this.update(id, data);
   }
 
   // ==================== 그로스톡 ====================
 
   async addGrowthTalk(data: Omit<GrowthTalkActivity, "id" | "category" | "createdAt" | "updatedAt" | "eventDate"> & { eventDate: Date }): Promise<string> {
-    const docRef = await addDoc(this.collectionRef, {
-      ...data,
-      eventDate: Timestamp.fromDate(data.eventDate),
-      category: "growth-talk",
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    return docRef.id;
+    return this.add("growth-talk", data);
   }
 
   async updateGrowthTalk(id: string, data: Partial<Omit<GrowthTalkActivity, "id" | "category" | "createdAt" | "updatedAt" | "eventDate"> & { eventDate?: Date }>): Promise<void> {
-    const docRef = doc(this.collectionRef, id);
-    const updateData: Record<string, unknown> = { ...data, updatedAt: serverTimestamp() };
-    if (data.eventDate) {
-      updateData.eventDate = Timestamp.fromDate(data.eventDate);
-    }
-    await updateDoc(docRef, updateData);
+    await this.update(id, data);
   }
 
   // ==================== 클럽 활동 ====================
 
   async addClub(data: Omit<ClubActivity, "id" | "category" | "createdAt" | "updatedAt">): Promise<string> {
-    const docRef = await addDoc(this.collectionRef, {
-      ...data,
-      category: "club",
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    return docRef.id;
+    return this.add("club", data);
   }
 
   async updateClub(id: string, data: Partial<Omit<ClubActivity, "id" | "category" | "createdAt" | "updatedAt">>): Promise<void> {
-    const docRef = doc(this.collectionRef, id);
-    await updateDoc(docRef, {
-      ...data,
-      updatedAt: serverTimestamp(),
-    });
+    await this.update(id, data);
   }
 
   // ==================== 공통 ====================
@@ -198,19 +148,14 @@ export class ActivityAdminRepository {
    * 활동 삭제
    */
   async deleteActivity(id: string): Promise<void> {
-    const docRef = doc(this.collectionRef, id);
-    await deleteDoc(docRef);
+    await deleteActivityAction(id);
   }
 
   /**
    * 활성화/비활성화 토글
    */
   async toggleActive(id: string, isActive: boolean): Promise<void> {
-    const docRef = doc(this.collectionRef, id);
-    await updateDoc(docRef, {
-      isActive,
-      updatedAt: serverTimestamp(),
-    });
+    await this.update(id, { isActive });
   }
 }
 

@@ -1,27 +1,18 @@
-import { doc, setDoc, serverTimestamp } from "firebase/firestore";
-import { db, COLLECTIONS, DOCUMENT_IDS } from "@/infrastructure/firebase";
 import type { SiteConfig } from "@/domain/entities";
+import { toActionPayload } from "@/infrastructure/firebase/actionPayload";
+import { updateSiteConfigAction } from "@/app/admin/_actions/siteSettings";
 
 /**
  * 사이트 정보 설정 관리자 Repository
- * 조회는 기존 siteConfigRepository 사용
+ *
+ * 조회는 기존 siteConfigRepository를 사용하고, 쓰기는 Server Action(서버 권한 검증)으로 처리합니다.
  */
 export class SiteConfigAdminRepository {
   /**
-   * 사이트 정보 설정 업데이트
+   * 사이트 정보 설정 업데이트 (병합 저장)
    */
-  async updateSiteConfig(
-    data: Omit<SiteConfig, "updatedAt">
-  ): Promise<void> {
-    const docRef = doc(db, COLLECTIONS.SITE_CONFIG, DOCUMENT_IDS.SITE_CONFIG_MAIN);
-    await setDoc(
-      docRef,
-      {
-        ...data,
-        updatedAt: serverTimestamp(),
-      },
-      { merge: true }
-    );
+  async updateSiteConfig(data: Omit<SiteConfig, "updatedAt">): Promise<void> {
+    await updateSiteConfigAction(toActionPayload(data) as Record<string, unknown>);
   }
 }
 

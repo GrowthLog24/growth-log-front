@@ -1,14 +1,11 @@
-import {
-  collection,
-  doc,
-  getDocs,
-  query,
-  where,
-  serverTimestamp,
-  writeBatch,
-} from "firebase/firestore";
+import { collection, getDocs, query, where } from "firebase/firestore";
 import { db, COLLECTIONS } from "@/infrastructure/firebase";
 import type { Attendance, AttendanceStatus } from "@/domain/entities";
+import {
+  saveAttendancesAction,
+  saveMemberAttendancesAction,
+  updateAttendanceStatusesAction,
+} from "@/app/admin/_actions/operations";
 
 /**
  * 출결 문서 ID 생성
@@ -40,6 +37,9 @@ export interface MemberAttendanceInput {
 
 /**
  * 출결 관리자 Repository
+ *
+ * 조회는 클라이언트 SDK, 쓰기는 Server Action(서버 권한 검증)으로 처리합니다.
+ * 회원 본인의 QR 출석 체크는 `/api/checkin`이 처리합니다.
  */
 export class AttendanceAdminRepository {
   private collectionRef = collection(db, COLLECTIONS.ATTENDANCES);
@@ -96,37 +96,7 @@ export class AttendanceAdminRepository {
     inputs: readonly MemberAttendanceInput[]
   ): Promise<void> {
     if (inputs.length === 0) return;
-
-    const batch = writeBatch(db);
-
-    for (const input of inputs) {
-      const docRef = doc(
-        this.collectionRef,
-        buildAttendanceId(input.meetingId, memberId)
-      );
-
-      // 결석은 문서를 남기지 않습니다. (기록 없음 = 결석으로 집계)
-      if (input.status === "absent") {
-        batch.delete(docRef);
-        continue;
-      }
-
-      batch.set(
-        docRef,
-        {
-          meetingId: input.meetingId,
-          memberId,
-          generation: input.generation,
-          round: input.round,
-          status: input.status,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
-    }
-
-    await batch.commit();
+    await saveMemberAttendancesAction(memberId, [...inputs]);
   }
 
   /**
@@ -134,8 +104,7 @@ export class AttendanceAdminRepository {
    *
    * 지각 기준 시각으로 기존 출석자를 present ↔ late로 재분류할 때 사용합니다.
    * `saveMany`와 달리 `createdAt`(체크인 시각)을 다시 쓰지 않아 원래 체크인
-   * 시각을 보존합니다. 문서가 있는 기록만 대상으로 하며(merge 저장),
-   * 새 기록을 만들거나 삭제하지 않습니다.
+   * 시각을 보존합니다.
    *
    * @param {string} meetingId - 회차 문서 ID
    * @param {ReadonlyArray<{ memberId: string; status: AttendanceStatus }>} updates - 회원별 목표 상태
@@ -145,33 +114,13 @@ export class AttendanceAdminRepository {
     updates: ReadonlyArray<{ memberId: string; status: AttendanceStatus }>
   ): Promise<void> {
     if (updates.length === 0) return;
-
-    const batch = writeBatch(db);
-
-    for (const update of updates) {
-      const docRef = doc(
-        this.collectionRef,
-        buildAttendanceId(meetingId, update.memberId)
-      );
-      batch.set(
-        docRef,
-        {
-          status: update.status,
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
-    }
-
-    await batch.commit();
+    await updateAttendanceStatusesAction(meetingId, [...updates]);
   }
 
   /**
    * 회차 출결을 일괄 저장합니다.
    *
    * 결석("absent")은 문서를 남기지 않고 삭제합니다.
-   * 기록이 없는 회차는 도메인 집계에서 결석으로 처리되므로
-   * 불필요한 문서를 쌓지 않기 위함입니다.
    *
    * @param {object} meeting - 회차 정보 (비정규화 필드 저장용)
    * @param {readonly AttendanceInput[]} inputs - 회원별 출결 상태
@@ -181,36 +130,10 @@ export class AttendanceAdminRepository {
     inputs: readonly AttendanceInput[]
   ): Promise<void> {
     if (inputs.length === 0) return;
-
-    const batch = writeBatch(db);
-
-    for (const input of inputs) {
-      const docRef = doc(
-        this.collectionRef,
-        buildAttendanceId(meeting.id, input.memberId)
-      );
-
-      if (input.status === "absent") {
-        batch.delete(docRef);
-        continue;
-      }
-
-      batch.set(
-        docRef,
-        {
-          meetingId: meeting.id,
-          memberId: input.memberId,
-          generation: meeting.generation,
-          round: meeting.round,
-          status: input.status,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
-    }
-
-    await batch.commit();
+    await saveAttendancesAction(
+      { id: meeting.id, generation: meeting.generation, round: meeting.round },
+      [...inputs]
+    );
   }
 }
 
