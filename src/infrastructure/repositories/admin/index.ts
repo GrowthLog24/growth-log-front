@@ -1,4 +1,3 @@
-export { userRepository } from "./userRepository";
 export { siteConfigAdminRepository } from "./siteConfigAdminRepository";
 export { statsAdminRepository } from "./statsAdminRepository";
 export { noticeAdminRepository } from "./noticeAdminRepository";

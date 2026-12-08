@@ -1,22 +1,20 @@
-import {
-  collection,
-  doc,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  getDoc,
-  serverTimestamp,
-  getDocs,
-  query,
-  orderBy,
-} from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, orderBy } from "firebase/firestore";
 import { db, COLLECTIONS } from "@/infrastructure/firebase";
 import type { Testimonial } from "@/domain/entities";
+import { toActionPayload } from "@/infrastructure/firebase/actionPayload";
+import {
+  createTestimonialAction,
+  createTestimonialWithAutoOrderAction,
+  deleteTestimonialAction,
+  updateTestimonialAction,
+} from "@/app/admin/_actions/content";
 
 type TestimonialInput = Omit<Testimonial, "id" | "createdAt" | "updatedAt">;
 
 /**
  * 멤버 후기 관리자 Repository
+ *
+ * 조회는 클라이언트 SDK, 쓰기는 Server Action(서버 권한 검증)으로 처리합니다.
  */
 export class TestimonialAdminRepository {
   private testimonialsRef = collection(db, COLLECTIONS.TESTIMONIALS);
@@ -53,26 +51,19 @@ export class TestimonialAdminRepository {
   }
 
   /**
-   * 멤버 후기 생성 (순서 자동 지정)
+   * 멤버 후기 생성 (순서 자동 지정, 서버에서 계산)
    */
   async createTestimonialWithAutoOrder(
     data: Omit<TestimonialInput, "order">
   ): Promise<string> {
-    const nextOrder = await this.getNextOrder();
-    return this.createTestimonial({ ...data, order: nextOrder });
+    return createTestimonialWithAutoOrderAction(toActionPayload(data));
   }
 
   /**
    * 멤버 후기 생성
    */
   async createTestimonial(data: TestimonialInput): Promise<string> {
-    const now = serverTimestamp();
-    const docRef = await addDoc(this.testimonialsRef, {
-      ...data,
-      createdAt: now,
-      updatedAt: now,
-    });
-    return docRef.id;
+    return createTestimonialAction(toActionPayload(data));
   }
 
   /**
@@ -82,19 +73,14 @@ export class TestimonialAdminRepository {
     id: string,
     data: Partial<TestimonialInput>
   ): Promise<void> {
-    const docRef = doc(this.testimonialsRef, id);
-    await updateDoc(docRef, {
-      ...data,
-      updatedAt: serverTimestamp(),
-    });
+    await updateTestimonialAction(id, toActionPayload(data));
   }
 
   /**
    * 멤버 후기 삭제
    */
   async deleteTestimonial(id: string): Promise<void> {
-    const docRef = doc(this.testimonialsRef, id);
-    await deleteDoc(docRef);
+    await deleteTestimonialAction(id);
   }
 
   /**

@@ -8,17 +8,7 @@
  * 실행: node --env-file=.env.local scripts/hackathon/seed.mjs
  */
 import { randomInt } from "node:crypto";
-import {
-  addDoc,
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  query,
-  serverTimestamp,
-  setDoc,
-  where,
-} from "firebase/firestore";
+import { FieldValue } from "firebase-admin/firestore";
 import { COLLECTIONS, HACKATHON_ID, createDb, kst } from "./lib.mjs";
 
 const TITLE = "그로스로그 6기 11월 정기모임 — 100분 해커톤";
@@ -43,7 +33,7 @@ const TEAMS = [
 const db = createDb();
 
 async function resolveMembers(names) {
-  const snapshot = await getDocs(collection(db, COLLECTIONS.MEMBERS));
+  const snapshot = await db.collection(COLLECTIONS.MEMBERS).get();
   return names.map((name) => {
     const hits = snapshot.docs.filter((d) => d.data().memberName === name);
     if (hits.length !== 1) {
@@ -55,9 +45,10 @@ async function resolveMembers(names) {
 }
 
 async function ensureMeeting() {
-  const snapshot = await getDocs(
-    query(collection(db, COLLECTIONS.MEETINGS), where("generation", "==", 6))
-  );
+  const snapshot = await db
+    .collection(COLLECTIONS.MEETINGS)
+    .where("generation", "==", 6)
+    .get();
   const today = snapshot.docs.find(
     (d) => d.data().meetingDate?.toMillis?.() === MEETING_DATE.getTime()
   );
@@ -66,15 +57,15 @@ async function ensureMeeting() {
     .filter((d) => (d.data().type ?? "정기모임") === "정기모임")
     .map((d) => d.data().round);
   const round = Math.max(0, ...regularRounds) + 1;
-  const ref = await addDoc(collection(db, COLLECTIONS.MEETINGS), {
+  const ref = await db.collection(COLLECTIONS.MEETINGS).add({
     generation: 6,
     round,
     type: "정기모임",
     title: `6기 ${round}회차 정기모임`,
     meetingDate: MEETING_DATE,
     isActive: true,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   });
   console.log(`회차 생성: 6기 ${round}회차 정기모임 (${ref.id})`);
   return ref.id;
@@ -108,10 +99,9 @@ async function main() {
   }
   const meetingId = await ensureMeeting();
 
-  const configRef = doc(db, COLLECTIONS.HACKATHONS, HACKATHON_ID);
-  const existing = await getDoc(configRef);
-  await setDoc(
-    configRef,
+  const configRef = db.collection(COLLECTIONS.HACKATHONS).doc(HACKATHON_ID);
+  const existing = await configRef.get();
+  await configRef.set(
     {
       title: TITLE,
       startAt: START_AT,
@@ -125,14 +115,14 @@ async function main() {
     { merge: true }
   );
 
-  const secretsRef = doc(db, COLLECTIONS.SECRETS, HACKATHON_ID);
-  const secrets = await getDoc(secretsRef);
-  const existingCodes = secrets.exists() ? secrets.data().codes ?? {} : {};
+  const secretsRef = db.collection(COLLECTIONS.SECRETS).doc(HACKATHON_ID);
+  const secrets = await secretsRef.get();
+  const existingCodes = secrets.exists ? secrets.data().codes ?? {} : {};
   const codes = generateCodes(teams.map((t) => t.id), existingCodes);
   const added = Object.keys(codes).filter((id) => !existingCodes[id]);
   const removed = Object.keys(existingCodes).filter((id) => !codes[id]);
   if (added.length > 0 || removed.length > 0) {
-    await setDoc(secretsRef, { codes });
+    await secretsRef.set({ codes });
     console.log(`팀 코드 갱신 · 발급: ${added.join(", ") || "-"} · 삭제: ${removed.join(", ") || "-"} (기존 코드 유지)`);
   }
   console.log(`시드 완료: ${HACKATHON_ID} · 팀 ${teams.length} · meetingId ${meetingId}`);

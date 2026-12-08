@@ -5,7 +5,7 @@ import {
   normalizeSubmissionInput,
   validateSubmission,
 } from "@/domain/hackathon/rules";
-import { hackathonRepository } from "@/infrastructure/repositories/hackathonRepository";
+import { hackathonServerRepository } from "@/infrastructure/repositories/server/hackathonServerRepository";
 import { authorizeTeam, jsonError, readJsonBody } from "./teamAuth";
 import {
   SUBMISSION_CLOSED_MESSAGE,
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
       return jsonError("입력 내용을 확인해 주세요.", 400, { errors });
     }
 
-    const existing = await hackathonRepository.getSubmission(
+    const existing = await hackathonServerRepository.getSubmission(
       CURRENT_HACKATHON_ID,
       auth.team.id
     );
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
       now,
       endAt: auth.config.endAt,
     });
-    const isCreated = await hackathonRepository.createSubmission(record);
+    const isCreated = await hackathonServerRepository.createSubmission(record);
     if (!isCreated) return jsonError(ALREADY_SUBMITTED_MESSAGE, 409);
     return NextResponse.json({
       submission: { id: buildTeamDocId(CURRENT_HACKATHON_ID, auth.team.id), ...record },

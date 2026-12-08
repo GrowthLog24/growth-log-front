@@ -1,19 +1,17 @@
-import {
-  collection,
-  doc,
-  getDocs,
-  getDoc,
-  setDoc,
-  deleteDoc,
-  serverTimestamp,
-  query,
-  orderBy,
-} from "firebase/firestore";
+import { collection, doc, getDocs, getDoc, query, orderBy } from "firebase/firestore";
 import { db, COLLECTIONS } from "@/infrastructure/firebase";
 import type { Event } from "@/domain/entities";
+import { toActionPayload } from "@/infrastructure/firebase/actionPayload";
+import {
+  createEventAction,
+  deleteEventAction,
+  updateEventAction,
+} from "@/app/admin/_actions/operations";
 
 /**
  * 행사 관리자 Repository
+ *
+ * 조회는 클라이언트 SDK, 쓰기는 Server Action(서버 권한 검증)으로 처리합니다.
  */
 export class EventAdminRepository {
   private collectionRef = collection(db, COLLECTIONS.EVENTS);
@@ -44,39 +42,24 @@ export class EventAdminRepository {
    * 행사 생성
    */
   async create(data: Omit<Event, "id" | "createdAt" | "updatedAt">): Promise<string> {
-    const docRef = doc(this.collectionRef);
-    await setDoc(docRef, {
-      ...data,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    return docRef.id;
+    return createEventAction(toActionPayload(data) as Record<string, unknown>);
   }
 
   /**
-   * 행사 수정
+   * 행사 수정 (병합 저장)
    */
   async update(
     id: string,
     data: Partial<Omit<Event, "id" | "createdAt" | "updatedAt">>
   ): Promise<void> {
-    const docRef = doc(this.collectionRef, id);
-    await setDoc(
-      docRef,
-      {
-        ...data,
-        updatedAt: serverTimestamp(),
-      },
-      { merge: true }
-    );
+    await updateEventAction(id, toActionPayload(data) as Record<string, unknown>);
   }
 
   /**
    * 행사 삭제
    */
   async delete(id: string): Promise<void> {
-    const docRef = doc(this.collectionRef, id);
-    await deleteDoc(docRef);
+    await deleteEventAction(id);
   }
 }
 

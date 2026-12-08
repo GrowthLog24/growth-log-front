@@ -1,11 +1,6 @@
 import {
   collection,
-  doc,
   getDocs,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  serverTimestamp,
   Timestamp,
   query,
   orderBy,
@@ -14,6 +9,11 @@ import {
 } from "firebase/firestore";
 import { db, COLLECTIONS } from "@/infrastructure/firebase";
 import type { PromotionLink, PromotionLinkScan } from "@/domain/entities";
+import {
+  createPromotionLinkAction,
+  deletePromotionLinkAction,
+  updatePromotionLinkAction,
+} from "@/app/admin/_actions/promotion";
 
 /** 홍보물 QR 링크 생성·수정 입력값 */
 export interface PromotionLinkInput {
@@ -26,6 +26,8 @@ export interface PromotionLinkInput {
 
 /**
  * 홍보물 QR 링크 관리자 Repository
+ *
+ * 조회는 클라이언트 SDK, 쓰기는 Server Action(서버 권한 검증)으로 처리합니다.
  */
 export class PromotionLinkAdminRepository {
   private collectionRef = collection(db, COLLECTIONS.PROMOTION_LINKS);
@@ -88,30 +90,21 @@ export class PromotionLinkAdminRepository {
    * 링크 생성
    */
   async create(data: PromotionLinkInput): Promise<string> {
-    const docRef = await addDoc(this.collectionRef, {
-      ...data,
-      scanCount: 0,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    return docRef.id;
+    return createPromotionLinkAction(data);
   }
 
   /**
    * 링크 수정
    */
   async update(id: string, data: Partial<PromotionLinkInput>): Promise<void> {
-    await updateDoc(doc(this.collectionRef, id), {
-      ...data,
-      updatedAt: serverTimestamp(),
-    });
+    await updatePromotionLinkAction(id, data);
   }
 
   /**
    * 링크 삭제
    */
   async delete(id: string): Promise<void> {
-    await deleteDoc(doc(this.collectionRef, id));
+    await deletePromotionLinkAction(id);
   }
 
   /**

@@ -1,6 +1,6 @@
 import NextAuth from "next-auth";
 import { authConfig } from "./auth.config";
-import { userRepository } from "@/infrastructure/repositories/admin/userRepository";
+import { userServerRepository } from "@/infrastructure/repositories/server/userServerRepository";
 import type { UserRole } from "@/domain/entities";
 
 /**
@@ -35,7 +35,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
       try {
         // Firestore에서 사용자 조회
-        const existingUser = await userRepository.getUserByEmail(user.email);
+        const existingUser = await userServerRepository.getUserByEmail(user.email);
 
         if (!existingUser) {
           // 등록되지 않은 사용자는 로그인 불가
@@ -51,7 +51,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
 
         // 프로필 정보 업데이트
-        await userRepository.updateUser(user.email, {
+        await userServerRepository.updateUser(user.email, {
           name: user.name || existingUser.name,
           image: user.image || existingUser.image,
         });
@@ -66,7 +66,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       if (session.user?.email) {
         try {
           // Firestore에서 사용자 역할 조회
-          const user = await userRepository.getUserByEmail(session.user.email);
+          const user = await userServerRepository.getUserByEmail(session.user.email);
           if (user) {
             session.user.role = user.role;
           }

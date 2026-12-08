@@ -1,12 +1,14 @@
-import { doc, setDoc, serverTimestamp } from "firebase/firestore";
-import { db, COLLECTIONS, DOCUMENT_IDS } from "@/infrastructure/firebase";
 import type { CheckinLocation } from "@/domain/entities";
+import {
+  setCheckinCurrentAction,
+  setCheckinLocationAction,
+} from "@/app/admin/_actions/operations";
 
 /**
  * 라운지 QR 체크인 설정 관리자 Repository
  *
  * 운영자가 특정 정기모임 회차의 체크인을 열거나 닫을 때 사용합니다.
- * `checkinConfig/current` 단일 문서를 갱신합니다.
+ * `checkinConfig/current` 단일 문서를 Server Action(서버 권한 검증)으로 갱신합니다.
  */
 export class CheckinConfigAdminRepository {
   /**
@@ -16,21 +18,7 @@ export class CheckinConfigAdminRepository {
    * @param {boolean} open - 체크인 개방 여부
    */
   async setCurrent(meetingId: string | null, open: boolean): Promise<void> {
-    const ref = doc(
-      db,
-      COLLECTIONS.CHECKIN_CONFIG,
-      DOCUMENT_IDS.CHECKIN_CONFIG_CURRENT
-    );
-    await setDoc(
-      ref,
-      {
-        meetingId,
-        open,
-        ...(open ? { openedAt: serverTimestamp() } : {}),
-        updatedAt: serverTimestamp(),
-      },
-      { merge: true }
-    );
+    await setCheckinCurrentAction(meetingId, open);
   }
 
   /**
@@ -39,16 +27,7 @@ export class CheckinConfigAdminRepository {
    * @param {CheckinLocation | null} location - 지정 장소. null이면 강남구 기본 판정
    */
   async setLocation(location: CheckinLocation | null): Promise<void> {
-    const ref = doc(
-      db,
-      COLLECTIONS.CHECKIN_CONFIG,
-      DOCUMENT_IDS.CHECKIN_CONFIG_CURRENT
-    );
-    await setDoc(
-      ref,
-      { location, updatedAt: serverTimestamp() },
-      { merge: true }
-    );
+    await setCheckinLocationAction(location);
   }
 }
 

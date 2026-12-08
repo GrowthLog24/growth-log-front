@@ -1,4 +1,4 @@
-import { attendanceAdminRepository } from "@/infrastructure/repositories/admin/attendanceAdminRepository";
+import { attendanceServerRepository } from "@/infrastructure/repositories/server/attendanceServerRepository";
 import { isAttendedStatus } from "./contracts";
 
 /**
@@ -10,7 +10,7 @@ import { isAttendedStatus } from "./contracts";
  * @returns {Promise<Set<string>>} 출석 회원 ID 집합
  */
 export async function getAttendedMemberIds(meetingId: string): Promise<Set<string>> {
-  const records = await attendanceAdminRepository.getByMeetingId(meetingId);
+  const records = await attendanceServerRepository.getByMeetingId(meetingId);
   const memberIds = new Set<string>();
   for (const record of records) {
     if (isAttendedStatus(record.status)) memberIds.add(record.memberId);

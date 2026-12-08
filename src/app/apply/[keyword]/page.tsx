@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { promotionLinkRepository } from "@/infrastructure/repositories";
+import { promotionLinkServerRepository } from "@/infrastructure/repositories/server/promotionLinkServerRepository";
 import { normalizeKeyword } from "@/shared/utils/promotionLink";
 
 interface PageProps {
@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function PromotionLinkPage({ params }: PageProps) {
   const { keyword } = await params;
-  const link = await promotionLinkRepository.getByKeyword(
+  const link = await promotionLinkServerRepository.getByKeyword(
     normalizeKeyword(decodeURIComponent(keyword))
   );
 
@@ -29,7 +29,7 @@ export default async function PromotionLinkPage({ params }: PageProps) {
 
   // 통계 기록이 실패하더라도 방문자는 목적지로 이동해야 합니다.
   try {
-    await promotionLinkRepository.recordScan(link);
+    await promotionLinkServerRepository.recordScan(link);
   } catch (error) {
     console.error("Failed to record promotion link scan:", error);
   }

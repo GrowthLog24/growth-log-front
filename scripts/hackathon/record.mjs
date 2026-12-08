@@ -5,7 +5,6 @@
  * 실행: node --env-file=.env.local scripts/hackathon/record.mjs <teamId> [--by <워커 이름>]
  */
 import { readFileSync } from "node:fs";
-import { doc, getDoc, setDoc } from "firebase/firestore";
 import { COLLECTIONS, HACKATHON_ID, createDb, teamDirOf, teamDocId } from "./lib.mjs";
 import { buildScore } from "./rubric.mjs";
 
@@ -32,9 +31,9 @@ async function main() {
   const gradedBy = byIndex >= 0 ? process.argv[byIndex + 1] : `orca-${teamId}-${placed.round}`;
 
   const db = createDb();
-  const submission = await getDoc(doc(db, COLLECTIONS.SUBMISSIONS, teamDocId(teamId)));
-  if (!submission.exists()) throw new Error(`제출물 없음: ${teamId}`);
-  await setDoc(doc(db, COLLECTIONS.SCORES, teamDocId(teamId)), {
+  const submission = await db.collection(COLLECTIONS.SUBMISSIONS).doc(teamDocId(teamId)).get();
+  if (!submission.exists) throw new Error(`제출물 없음: ${teamId}`);
+  await db.collection(COLLECTIONS.SCORES).doc(teamDocId(teamId)).set({
     hackathonId: HACKATHON_ID,
     teamId,
     ...score,

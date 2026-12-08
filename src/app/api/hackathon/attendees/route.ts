@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { CURRENT_HACKATHON_ID } from "@/domain/hackathon/constants";
-import { hackathonRepository } from "@/infrastructure/repositories/hackathonRepository";
-import { memberRepository } from "@/infrastructure/repositories/memberRepository";
+import { hackathonServerRepository } from "@/infrastructure/repositories/server/hackathonServerRepository";
+import { memberServerRepository } from "@/infrastructure/repositories/server/memberServerRepository";
 import { getAttendedMemberIds } from "../vote/attendance";
 import {
   sortAttendees,
@@ -17,8 +17,8 @@ const NO_STORE = { "Cache-Control": "no-store" };
 
 async function loadAttendee(memberId: string): Promise<AttendeeSummary | null> {
   const [member, hasVoted] = await Promise.all([
-    memberRepository.findById(memberId),
-    hackathonRepository.hasVoted(CURRENT_HACKATHON_ID, memberId),
+    memberServerRepository.findById(memberId),
+    hackathonServerRepository.hasVoted(CURRENT_HACKATHON_ID, memberId),
   ]);
   if (!member) return null;
   return {
@@ -41,7 +41,7 @@ async function loadAttendee(memberId: string): Promise<AttendeeSummary | null> {
  */
 export async function GET() {
   try {
-    const config = await hackathonRepository.getConfig(CURRENT_HACKATHON_ID);
+    const config = await hackathonServerRepository.getConfig(CURRENT_HACKATHON_ID);
     if (!config || !config.meetingId) {
       return NextResponse.json<ApiErrorResponse>(
         { error: VOTE_NOT_READY_MESSAGE },

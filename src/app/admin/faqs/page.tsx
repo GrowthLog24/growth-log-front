@@ -314,7 +314,11 @@ export default function AdminFAQsPage() {
     const newIndex = categoryFaqs.findIndex((f) => f.id === over.id);
 
     // 로컬 상태 먼저 업데이트
-    const newFaqs = arrayMove(categoryFaqs, oldIndex, newIndex);
+    // 화면은 order 기준으로 정렬하므로, 이동한 순서대로 order 값도 다시 매긴다
+    const newFaqs = arrayMove(categoryFaqs, oldIndex, newIndex).map((faq, index) => ({
+      ...faq,
+      order: index,
+    }));
     setFaqs((prev) => {
       const otherFaqs = prev.filter((f) => f.category !== categoryName);
       return [...otherFaqs, ...newFaqs];

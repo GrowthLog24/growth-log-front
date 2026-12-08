@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { hackathonRepository } from "@/infrastructure/repositories/hackathonRepository";
+import {
+  getHackathonSecretsAction,
+  saveHackathonSecretsAction,
+} from "@/app/admin/_actions/operations";
 import { meetingAdminRepository } from "@/infrastructure/repositories/admin/meetingAdminRepository";
 import { memberAdminRepository } from "@/infrastructure/repositories/admin/memberAdminRepository";
 import { checkinConfigRepository } from "@/infrastructure/repositories/checkinConfigRepository";
@@ -140,7 +144,7 @@ export function useHackathonSecrets(hackathonId: string): HackathonSecretsState 
   const [secrets, setSecrets] = useState<HackathonSecrets | null | undefined>(undefined);
 
   const fetchLatest = useCallback(async (): Promise<HackathonSecrets> => {
-    const result = await hackathonRepository.getSecrets(hackathonId);
+    const result = await getHackathonSecretsAction(hackathonId);
     return { codes: { ...(result?.codes ?? {}) } };
   }, [hackathonId]);
 
@@ -174,7 +178,7 @@ export function useHackathonSecrets(hackathonId: string): HackathonSecretsState 
     async (updater: CodesUpdater) => {
       const latest = await fetchLatest();
       const next: HackathonSecrets = { codes: updater(latest.codes) };
-      await hackathonRepository.saveSecrets(hackathonId, next);
+      await saveHackathonSecretsAction(hackathonId, next);
       setSecrets(next);
     },
     [fetchLatest, hackathonId]
