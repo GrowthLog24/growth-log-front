@@ -33,126 +33,91 @@ export interface AdminNavItem {
   href: string;
   icon: LucideIcon;
   badge?: string;
-  children?: AdminNavItem[];
   /** 이 역할에게만 메뉴를 보여 줍니다 (없으면 모두에게 표시) */
   roles?: readonly UserRole[];
 }
 
 /**
- * 관리자 네비게이션 아이템 목록
+ * 관리자 네비게이션 그룹 타입 (사이드바에서 접고 펼치는 단위)
  */
-export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
-  {
-    title: "대시보드",
-    href: "/admin",
-    icon: LayoutDashboard,
-  },
-  {
-    title: "모집/사전등록 신청",
-    href: "/admin/recruitment",
-    icon: Users,
-  },
-  {
-    title: "커뮤니티 블로그",
-    href: "/admin/community-blogs",
-    icon: Rss,
-  },
-  {
-    title: "활동 기록",
-    href: "/admin/activities",
-    icon: FolderKanban,
-  },
-  {
-    title: "수상 내역",
-    href: "/admin/awards",
-    icon: Trophy,
-  },
-  {
-    title: "멤버 후기",
-    href: "/admin/testimonials",
-    icon: MessageSquare,
-  },
-  {
-    title: "공지사항",
-    href: "/admin/notices",
-    icon: Megaphone,
-  },
+export interface AdminNavGroup {
+  /** 접힘 상태 저장 키 (바꾸면 저장된 접힘 상태가 초기화됩니다) */
+  id: string;
+  title: string;
+  icon: LucideIcon;
+  items: AdminNavItem[];
+}
 
+/**
+ * 그룹 밖 최상단에 두는 대시보드 메뉴
+ */
+export const ADMIN_NAV_HOME: AdminNavItem = {
+  title: "대시보드",
+  href: "/admin",
+  icon: LayoutDashboard,
+};
+
+/**
+ * 관리자 네비게이션 그룹 목록
+ *
+ * 그룹은 Server Action 권한 그룹(domain/auth/permissions)과 거의 같게 나눕니다.
+ */
+export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   {
-    title: "블로그 자동 게시",
-    href: "/admin/blog-publisher",
-    icon: FileUp,
+    id: "members",
+    title: "회원·모집",
+    icon: Users,
+    items: [
+      { title: "모집/사전등록 신청", href: "/admin/recruitment", icon: Users },
+      { title: "멤버 관리", href: "/admin/members", icon: UserRoundSearch },
+    ],
   },
   {
-    title: "카드뉴스 제작",
-    href: "/admin/instagram-content",
-    icon: Instagram,
-  },
-  {
-    title: "KNOU 홍보 게시",
-    href: "/admin/promotion-posts",
-    icon: Send,
-  },
-  {
-    title: "FAQ",
-    href: "/admin/faqs",
-    icon: HelpCircle,
-  },
-  {
-    title: "월별 일정",
-    href: "/admin/schedules",
-    icon: CalendarDays,
-  },
-  {
-    title: "멤버 관리",
-    href: "/admin/members",
-    icon: UserRoundSearch,
-  },
-  {
-    title: "정기모임 출결",
-    href: "/admin/meetings",
+    id: "operations",
+    title: "모임·행사 운영",
     icon: ClipboardCheck,
+    items: [
+      { title: "정기모임 출결", href: "/admin/meetings", icon: ClipboardCheck },
+      { title: "출석 통계", href: "/admin/attendance", icon: BarChart3 },
+      { title: "행사 타임테이블", href: "/admin/events", icon: CalendarClock },
+      { title: "해커톤", href: "/admin/hackathon", icon: Hammer },
+    ],
   },
   {
-    title: "출석 통계",
-    href: "/admin/attendance",
-    icon: BarChart3,
+    id: "content",
+    title: "사이트 콘텐츠",
+    icon: FolderKanban,
+    items: [
+      { title: "활동 기록", href: "/admin/activities", icon: FolderKanban },
+      { title: "수상 내역", href: "/admin/awards", icon: Trophy },
+      { title: "멤버 후기", href: "/admin/testimonials", icon: MessageSquare },
+      { title: "커뮤니티 블로그", href: "/admin/community-blogs", icon: Rss },
+      { title: "공지사항", href: "/admin/notices", icon: Megaphone },
+      { title: "FAQ", href: "/admin/faqs", icon: HelpCircle },
+      { title: "월별 일정", href: "/admin/schedules", icon: CalendarDays },
+    ],
   },
   {
-    title: "행사 타임테이블",
-    href: "/admin/events",
-    icon: CalendarClock,
+    id: "promotion",
+    title: "홍보·마케팅",
+    icon: Send,
+    items: [
+      { title: "홍보물 QR 발급", href: "/admin/promotion-qr", icon: QrCode },
+      { title: "홍보물 제작", href: "/admin/promotion-materials", icon: IdCard },
+      { title: "카드뉴스 제작", href: "/admin/instagram-content", icon: Instagram },
+      { title: "블로그 자동 게시", href: "/admin/blog-publisher", icon: FileUp },
+      { title: "KNOU 홍보 게시", href: "/admin/promotion-posts", icon: Send },
+    ],
   },
   {
-    title: "해커톤",
-    href: "/admin/hackathon",
-    icon: Hammer,
-  },
-  {
-    title: "홍보물 QR 발급",
-    href: "/admin/promotion-qr",
-    icon: QrCode,
-  },
-  {
-    title: "홍보물 제작",
-    href: "/admin/promotion-materials",
-    icon: IdCard,
-  },
-  {
-    title: "CTA 버튼 설정",
-    href: "/admin/cta",
-    icon: MousePointerClick,
-  },
-  {
-    title: "사이트 정보 설정",
-    href: "/admin/settings",
+    id: "settings",
+    title: "설정",
     icon: Settings,
-  },
-  {
-    title: "관리자 계정",
-    href: "/admin/accounts",
-    icon: ShieldCheck,
-    roles: ["admin"],
+    items: [
+      { title: "CTA 버튼 설정", href: "/admin/cta", icon: MousePointerClick },
+      { title: "사이트 정보 설정", href: "/admin/settings", icon: Settings },
+      { title: "관리자 계정", href: "/admin/accounts", icon: ShieldCheck, roles: ["admin"] },
+    ],
   },
 ];
 
@@ -174,6 +139,7 @@ export const ADMIN_PAGE_TITLES: Record<string, string> = {
   "/admin/schedules": "월별 일정",
   "/admin/members": "멤버 관리",
   "/admin/meetings": "정기모임 출결",
+  "/admin/attendance": "출석 통계",
   "/admin/events": "행사 타임테이블",
   "/admin/hackathon": "해커톤",
   "/admin/promotion-qr": "홍보물 QR 발급",
