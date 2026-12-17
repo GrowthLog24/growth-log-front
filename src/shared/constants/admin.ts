@@ -22,6 +22,7 @@ import {
   Hammer,
   ShieldCheck,
   PartyPopper,
+  TreePine,
   type LucideIcon,
 } from "lucide-react";
 import type { UserRole } from "@/domain/entities";
@@ -102,6 +103,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     archivedTitle: "지난 행사",
     items: [
       { title: "행사 타임테이블", href: "/admin/events", icon: CalendarClock },
+      { title: "6기 송년회 회고 트리 (12월)", href: "/admin/reflection", icon: TreePine },
       { title: "6기 해커톤 (11월)", href: "/admin/hackathon", icon: Hammer, archived: true },
     ],
   },
@@ -164,6 +166,7 @@ export const ADMIN_PAGE_TITLES: Record<string, string> = {
   "/admin/attendance": "출석 통계",
   "/admin/events": "행사 타임테이블",
   "/admin/hackathon": "해커톤",
+  "/admin/reflection": "송년회 회고 트리",
   "/admin/promotion-qr": "홍보물 QR 발급",
   "/admin/promotion-materials": "홍보물 제작",
   "/admin/cta": "CTA 버튼 설정",

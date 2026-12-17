@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나의 2026 회고</title>
+<!--
+  그로스로그 2026 회고 양식
+
+  쓰는 법
+  1. 이 파일을 크롬·사파리 같은 브라우저로 열어요.
+  2. 글자를 눌러 바로 고치고, 사진 칸을 눌러 사진을 넣어요. (사진은 알아서 작게 줄여서 넣어요)
+  3. 다 쓰면 아래 [HTML로 저장] 버튼을 눌러 저장된 파일을 회고 트리에 올려요.
+     저장한 파일을 다시 열면 이어서 고칠 수 있어요.
+
+  디자인을 직접 바꾸고 싶으면 아래 &lt;style&gt;을 마음대로 고쳐도 돼요. 아예 새로 만들어도 괜찮아요.
+  data-retro-keyword가 붙은 칸의 글자는 올릴 때 키워드 칸에 자동으로 채워져요.
+-->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root {
+    --bg: #0B1C13; --bg-mid: #163A26; --bg-glow: #24563A;
+    --gold: #E3C27A; --gold-soft: #F3DFA8; --gold-deep: #A8873F;
+    --cream: #FFFBEF; --cream-line: #EDE4CC; --pine: #1F4A30; --red: #B23A48;
+    --ink: #1E2A22; --muted: #5E6B62;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+  body {
+    margin: 0; min-height: 100vh; position: relative; overflow-x: hidden; color: var(--cream);
+    background: radial-gradient(ellipse 90% 55% at 50% 0%, var(--bg-glow) 0%, var(--bg-mid) 45%, var(--bg) 100%) no-repeat, var(--bg);
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: anywhere;
+  }
+  /* 화면 폭에 맞춰 통째로 늘림 (양 끝 매달린 오너먼트까지 보이게) */
+  .garland { position: absolute; left: 0; top: 0; width: 100%; height: auto; pointer-events: none; }
+  .tw { animation: tw 2.6s ease-in-out infinite; }
+  @keyframes tw { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .tw { animation: none; } }
+  .page { position: relative; max-width: 920px; margin: 0 auto; padding: 120px 24px 140px; }
+
+  /* ── 커버 ── */
+  .cover { position: relative; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .9fr); gap: 40px; align-items: center; padding: 24px 8px 40px; }
+  .sparkle { position: absolute; fill: var(--cream); pointer-events: none; }
+  .cover-text { position: relative; z-index: 1; }
+  .kicker { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: .18em; color: var(--gold); }
+  .cover h1 { margin: 16px 0 0; font-size: 68px; line-height: 1.05; font-weight: 900; letter-spacing: -.045em; color: #fff; }
+  .cover h1 em { font-style: normal; color: var(--gold); }
+  .oneliner { margin: 20px 0 0; font-size: 21px; line-height: 1.5; font-weight: 600; color: rgba(255,251,239,.85); }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+  .chip {
+    display: inline-flex; align-items: center; min-height: 48px; padding: 8px 20px; border-radius: 12px;
+    background: var(--gold); color: #1B3424; font-size: 22px; font-weight: 800; letter-spacing: -.02em;
+  }
+  .chip:nth-child(2) { background: var(--cream); color: var(--pine); }
+  .chip:nth-child(3) { background: var(--red); color: var(--cream); }
+  .chip::before { content: "#"; opacity: .55; margin-right: 2px; }
+  .polaroid {
+    position: relative; z-index: 1; margin: 0; background: var(--cream); padding: 12px 12px 0; border-radius: 6px;
+    transform: rotate(3deg); box-shadow: 0 24px 50px rgba(0,0,0,.45);
+  }
+  .polaroid::before {
+    content: ""; position: absolute; top: -14px; left: 50%; width: 96px; height: 28px; margin-left: -48px;
+    background: rgba(227,194,122,.85); transform: rotate(-4deg); border-radius: 2px;
+  }
+  .polaroid::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 150%; aspect-ratio: 1; z-index: -1; border-radius: 50%;
+    border: 1px solid rgba(227,194,122,.35); transform: translate(-50%, -50%);
+  }
+  .polaroid .photo { aspect-ratio: 4 / 5; border-radius: 2px; }
+  .polaroid figcaption { padding: 12px 6px 16px; text-align: center; color: var(--ink); font-size: 15px; font-weight: 600; min-height: 48px; }
+
+  /* ── 섹션 공통 ── */
+  .section { margin-top: 72px; }
+  .section-head { margin-bottom: 22px; }
+  .section-head .no { font-size: 14px; font-weight: 800; letter-spacing: .08em; color: var(--gold); }
+  .section-head h2 { margin: 6px 0 0; font-size: 34px; font-weight: 900; letter-spacing: -.035em; color: #fff; }
+  .hint { margin: 8px 0 0; font-size: 15px; color: rgba(255,251,239,.6); line-height: 1.6; }
+
+  /* ── 키워드 ── */
+  .kw-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .kw { background: var(--cream); color: var(--ink); border-radius: 22px; padding: 26px 24px; }
+  .kw .n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--pine); color: var(--gold-soft); font-size: 13px; font-weight: 800; }
+  .kw h3 { margin: 12px 0 10px; font-size: 28px; font-weight: 900; letter-spacing: -.03em; color: var(--pine); min-height: 1.2em; }
+  .kw h3::before { content: "#"; opacity: .45; }
+  .kw p { margin: 0; font-size: 16px; line-height: 1.7; color: #3A4A40; white-space: pre-wrap; }
+  .axis { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; color: rgba(255,251,239,.75); }
+  .axis button {
+    font: inherit; font-weight: 800; padding: 8px 18px; border-radius: 10px; border: 1.5px solid rgba(227,194,122,.45);
+    background: transparent; color: rgba(255,251,239,.8); cursor: default;
+  }
+  html.editing .axis button { cursor: pointer; }
+  .axis button.on { background: var(--gold); border-color: var(--gold); color: #1B3424; }
+  html:not(.editing) .axis button:not(.on) { opacity: .4; }
+
+  /* ── 월별 장면 ── */
+  .timeline { position: relative; background: var(--cream); color: var(--ink); border-radius: 24px; padding: 12px 36px; }
+  .month { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 18px; padding: 20px 0; }
+  /* 저장할 때 빈 달은 숨겨지니, 보이는 달 사이에만 점선 */
+  .month:not(.is-empty) ~ .month:not(.is-empty) { border-top: 1px dashed var(--cream-line); }
+  .month .m { font-size: 26px; font-weight: 900; letter-spacing: -.03em; color: var(--pine); line-height: 1.1; }
+  .month .m small { display: block; font-size: 12px; font-weight: 700; color: var(--gold-deep); letter-spacing: .08em; margin-top: 4px; }
+  .month .text { font-size: 18px; line-height: 1.6; padding-top: 2px; white-space: pre-wrap; }
+  .month .photo { margin-top: 14px; width: min(100%, 380px); aspect-ratio: 4 / 3; border-radius: 16px; }
+
+  /* ── KPT ── */
+  .kpt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .k { border-radius: 22px; padding: 26px 24px; background: var(--cream); color: var(--ink); }
+  .k .tag { display: inline-block; padding: 6px 14px; border-radius: 10px; font-size: 20px; font-weight: 900; letter-spacing: -.02em; color: var(--cream); background: var(--pine); }
+  .k .sub { margin: 12px 0 14px; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .k .body { font-size: 16px; line-height: 1.75; white-space: pre-wrap; }
+  .k.problem .tag { background: var(--red); }
+  .k.try { background: var(--gold-soft); }
+  .k.try .tag { background: #1B3424; color: var(--gold); }
+  .k.try .sub { color: #6E5A2E; }
+
+  /* ── 마무리 ── */
+  .closing { margin-top: 72px; border-radius: 24px; background: rgba(31,74,48,.75); border: 1px solid rgba(227,194,122,.4); padding: 40px 44px; text-align: center; }
+  .closing .label { font-size: 14px; font-weight: 800; letter-spacing: .1em; color: var(--gold); }
+  .closing .letter { margin-top: 12px; font-size: 28px; font-weight: 800; line-height: 1.45; letter-spacing: -.025em; white-space: pre-wrap; color: #fff; }
+  footer { margin-top: 32px; text-align: center; font-size: 13px; font-weight: 700; letter-spacing: .1em; color: rgba(255,251,239,.4); }
+
+  /* ── 사진 칸 ── */
+  .photo { position: relative; overflow: hidden; margin: 0; background: #F1E8D0; }
+  .photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .photo:not(.has-img) img { display: none; }
+  html.editing .photo { cursor: pointer; }
+  html.editing .photo:not(.has-img)::after {
+    content: "+ 사진 넣기"; position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: 15px; font-weight: 800; color: var(--gold-deep); border: 2px dashed #D9C79B; border-radius: inherit;
+  }
+  html.editing .photo:not(.has-img):hover::after { color: var(--red); border-color: var(--red); }
+  .photo .del {
+    position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border: 0; border-radius: 50%;
+    background: rgba(0,0,0,.6); color: #fff; font-size: 16px; line-height: 30px; cursor: pointer;
+  }
+  .photo:not(.has-img) .del { display: none; }
+
+  /* ── 보기/편집 ── */
+  html:not(.editing) .edit-only { display: none !important; }
+  html:not(.editing) .is-empty { display: none !important; }
+  /* 커버 사진이 없으면 폴라로이드째 숨기고 커버를 한 단으로 */
+  html:not(.editing) .polaroid:has(.photo.is-empty) { display: none; }
+  html:not(.editing) .cover:has(.polaroid .photo.is-empty) { grid-template-columns: minmax(0, 1fr); }
+  html.editing [data-edit] { border-radius: 6px; outline: 2px dashed transparent; outline-offset: 3px; transition: outline-color .15s; cursor: text; }
+  html.editing [data-edit]:hover { outline-color: rgba(227,194,122,.5); }
+  html.editing [data-edit]:focus { outline: 2px solid var(--gold); }
+  html.editing [data-edit]:empty::before { content: attr(data-ph); opacity: .45; }
+
+  .toolbar {
+    position: fixed; left: 50%; bottom: 20px; z-index: 10; transform: translateX(-50%); width: min(720px, calc(100% - 24px));
+    display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 22px; border-radius: 999px;
+    background: rgba(11,28,19,.94); border: 1px solid rgba(227,194,122,.4); color: #fff; box-shadow: 0 16px 40px rgba(0,0,0,.4); font-size: 14px;
+  }
+  .toolbar .msg { flex: 1; line-height: 1.4; color: rgba(255,251,239,.85); }
+  .toolbar .size { color: var(--gold-soft); font-weight: 700; white-space: nowrap; }
+  .toolbar .size.over { color: #FF8A8A; }
+  .toolbar .save {
+    border: 0; border-radius: 999px; padding: 12px 22px; background: var(--gold); color: #1B3424;
+    font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  .toolbar .save:hover { background: #F0D392; }
+
+  @media (max-width: 760px) {
+    .page { padding: 64px 14px 150px; }
+    .garland { width: 180%; left: -40%; }
+    .cover { grid-template-columns: 1fr; gap: 56px; padding: 16px 4px 32px; }
+    .cover h1 { font-size: 48px; }
+    .oneliner { font-size: 18px; }
+    .chip { font-size: 18px; min-height: 42px; }
+    .polaroid { max-width: 280px; justify-self: center; }
+    .kw-grid, .kpt { grid-template-columns: 1fr; }
+    .timeline { padding: 6px 22px; }
+    .month { grid-template-columns: 52px minmax(0, 1fr); gap: 12px; }
+    .month .m { font-size: 22px; }
+    .section-head h2 { font-size: 28px; }
+    .closing { padding: 32px 24px; }
+    .closing .letter { font-size: 22px; }
+    .toolbar { border-radius: 22px; flex-wrap: wrap; padding: 12px 14px; }
+    .toolbar .msg { flex-basis: 100%; }
+    .toolbar .save { margin-left: auto; }
+  }
+</style>
+</head>
+<body>
+<svg class="garland" viewBox="0 0 1440 120" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs><radialGradient id="bulb-glow"><stop offset="0" stop-color="#F3DFA8" stop-opacity=".55"/><stop offset="1" stop-color="#E3C27A" stop-opacity="0"/></radialGradient></defs><g fill="none" stroke="#E3C27A" stroke-opacity=".75" stroke-width="1.4"><line x1="60" y1="0" x2="60" y2="70"/><rect x="56.4" y="67" width="7.3" height="4.7" rx="2" fill="#E3C27A" stroke="none"/><circle cx="60" cy="83" r="13" fill="#E3C27A" stroke="none"/><circle cx="55.5" cy="77.8" r="2.1" fill="#fff" opacity=".75" stroke="none"/><line x1="150" y1="0" x2="150" y2="40"/><rect x="147.5" y="37" width="5.0" height="3.2" rx="2" fill="#E3C27A" stroke="none"/><circle cx="150" cy="49" r="9" fill="#B23A48" stroke="none"/><circle cx="146.8" cy="45.4" r="1.4" fill="#fff" opacity=".75" stroke="none"/><line x1="1290" y1="0" x2="1290" y2="46"/><rect x="1287.2" y="43" width="5.6" height="3.6" rx="2" fill="#E3C27A" stroke="none"/><circle cx="1290" cy="56" r="10" fill="#B23A48" stroke="none"/><circle cx="1286.5" cy="52.0" r="1.6" fill="#fff" opacity=".75" stroke="none"/><line x1="1380" y1="0" x2="1380" y2="80"/><rect x="1375.8" y="77" width="8.4" height="5.4" rx="2" fill="#E3C27A" stroke="none"/><circle cx="1380" cy="95" r="15" fill="#E3C27A" stroke="none"/><circle cx="1374.8" cy="89.0" r="2.4" fill="#fff" opacity=".75" stroke="none"/><path d="M-360 6 Q-180 70 0 6"/><path d="M0 6 Q180 70 360 6"/><path d="M360 6 Q540 70 720 6"/><path d="M720 6 Q900 70 1080 6"/><path d="M1080 6 Q1260 70 1440 6"/><path d="M1440 6 Q1620 70 1800 6"/><path d="M-250 2 Q-40 102 170 2"/><path d="M170 2 Q380 102 590 2"/><path d="M590 2 Q800 102 1010 2"/><path d="M1010 2 Q1220 102 1430 2"/><path d="M1430 2 Q1640 102 1850 2"/><path d="M1850 2 Q2060 102 2270 2"/></g><g class="tw" style="animation-delay:-0.00s"><circle cx="45" cy="20" r="12" fill="url(#bulb-glow)"/><circle cx="45" cy="20" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.37s"><circle cx="90" cy="30" r="12" fill="url(#bulb-glow)"/><circle cx="90" cy="30" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.74s"><circle cx="135" cy="36" r="12" fill="url(#bulb-glow)"/><circle cx="135" cy="36" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.11s"><circle cx="180" cy="38" r="12" fill="url(#bulb-glow)"/><circle cx="180" cy="38" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.48s"><circle cx="225" cy="36" r="12" fill="url(#bulb-glow)"/><circle cx="225" cy="36" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.85s"><circle cx="270" cy="30" r="12" fill="url(#bulb-glow)"/><circle cx="270" cy="30" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-2.22s"><circle cx="315" cy="20" r="12" fill="url(#bulb-glow)"/><circle cx="315" cy="20" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.19s"><circle cx="405" cy="20" r="12" fill="url(#bulb-glow)"/><circle cx="405" cy="20" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.56s"><circle cx="450" cy="30" r="12" fill="url(#bulb-glow)"/><circle cx="450" cy="30" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.93s"><circle cx="495" cy="36" r="12" fill="url(#bulb-glow)"/><circle cx="495" cy="36" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.30s"><circle cx="540" cy="38" r="12" fill="url(#bulb-glow)"/><circle cx="540" cy="38" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.67s"><circle cx="585" cy="36" r="12" fill="url(#bulb-glow)"/><circle cx="585" cy="36" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-2.04s"><circle cx="630" cy="30" r="12" fill="url(#bulb-glow)"/><circle cx="630" cy="30" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.01s"><circle cx="675" cy="20" r="12" fill="url(#bulb-glow)"/><circle cx="675" cy="20" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.38s"><circle cx="765" cy="20" r="12" fill="url(#bulb-glow)"/><circle cx="765" cy="20" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.75s"><circle cx="810" cy="30" r="12" fill="url(#bulb-glow)"/><circle cx="810" cy="30" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.12s"><circle cx="855" cy="36" r="12" fill="url(#bulb-glow)"/><circle cx="855" cy="36" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.49s"><circle cx="900" cy="38" r="12" fill="url(#bulb-glow)"/><circle cx="900" cy="38" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.86s"><circle cx="945" cy="36" r="12" fill="url(#bulb-glow)"/><circle cx="945" cy="36" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-2.23s"><circle cx="990" cy="30" r="12" fill="url(#bulb-glow)"/><circle cx="990" cy="30" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.20s"><circle cx="1035" cy="20" r="12" fill="url(#bulb-glow)"/><circle cx="1035" cy="20" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.57s"><circle cx="1125" cy="20" r="12" fill="url(#bulb-glow)"/><circle cx="1125" cy="20" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.94s"><circle cx="1170" cy="30" r="12" fill="url(#bulb-glow)"/><circle cx="1170" cy="30" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.31s"><circle cx="1215" cy="36" r="12" fill="url(#bulb-glow)"/><circle cx="1215" cy="36" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.68s"><circle cx="1260" cy="38" r="12" fill="url(#bulb-glow)"/><circle cx="1260" cy="38" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-2.05s"><circle cx="1305" cy="36" r="12" fill="url(#bulb-glow)"/><circle cx="1305" cy="36" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.02s"><circle cx="1350" cy="30" r="12" fill="url(#bulb-glow)"/><circle cx="1350" cy="30" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.39s"><circle cx="1395" cy="20" r="12" fill="url(#bulb-glow)"/><circle cx="1395" cy="20" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.90s"><circle cx="30" cy="46" r="12" fill="url(#bulb-glow)"/><circle cx="30" cy="46" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.27s"><circle cx="77" cy="37" r="12" fill="url(#bulb-glow)"/><circle cx="77" cy="37" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.64s"><circle cx="123" cy="22" r="12" fill="url(#bulb-glow)"/><circle cx="123" cy="22" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-2.01s"><circle cx="217" cy="22" r="12" fill="url(#bulb-glow)"/><circle cx="217" cy="22" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-2.38s"><circle cx="263" cy="37" r="12" fill="url(#bulb-glow)"/><circle cx="263" cy="37" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.35s"><circle cx="310" cy="46" r="12" fill="url(#bulb-glow)"/><circle cx="310" cy="46" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.72s"><circle cx="357" cy="51" r="12" fill="url(#bulb-glow)"/><circle cx="357" cy="51" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.09s"><circle cx="403" cy="51" r="12" fill="url(#bulb-glow)"/><circle cx="403" cy="51" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.46s"><circle cx="450" cy="46" r="12" fill="url(#bulb-glow)"/><circle cx="450" cy="46" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.83s"><circle cx="497" cy="37" r="12" fill="url(#bulb-glow)"/><circle cx="497" cy="37" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-2.20s"><circle cx="543" cy="22" r="12" fill="url(#bulb-glow)"/><circle cx="543" cy="22" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.17s"><circle cx="637" cy="22" r="12" fill="url(#bulb-glow)"/><circle cx="637" cy="22" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.54s"><circle cx="683" cy="37" r="12" fill="url(#bulb-glow)"/><circle cx="683" cy="37" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.91s"><circle cx="730" cy="46" r="12" fill="url(#bulb-glow)"/><circle cx="730" cy="46" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.28s"><circle cx="777" cy="51" r="12" fill="url(#bulb-glow)"/><circle cx="777" cy="51" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.65s"><circle cx="823" cy="51" r="12" fill="url(#bulb-glow)"/><circle cx="823" cy="51" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-2.02s"><circle cx="870" cy="46" r="12" fill="url(#bulb-glow)"/><circle cx="870" cy="46" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-2.39s"><circle cx="917" cy="37" r="12" fill="url(#bulb-glow)"/><circle cx="917" cy="37" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.36s"><circle cx="963" cy="22" r="12" fill="url(#bulb-glow)"/><circle cx="963" cy="22" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.73s"><circle cx="1057" cy="22" r="12" fill="url(#bulb-glow)"/><circle cx="1057" cy="22" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.10s"><circle cx="1103" cy="37" r="12" fill="url(#bulb-glow)"/><circle cx="1103" cy="37" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.47s"><circle cx="1150" cy="46" r="12" fill="url(#bulb-glow)"/><circle cx="1150" cy="46" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-1.84s"><circle cx="1197" cy="51" r="12" fill="url(#bulb-glow)"/><circle cx="1197" cy="51" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-2.21s"><circle cx="1243" cy="51" r="12" fill="url(#bulb-glow)"/><circle cx="1243" cy="51" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.18s"><circle cx="1290" cy="46" r="12" fill="url(#bulb-glow)"/><circle cx="1290" cy="46" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.55s"><circle cx="1337" cy="37" r="12" fill="url(#bulb-glow)"/><circle cx="1337" cy="37" r="4.6" fill="#FFF3C4"/></g><g class="tw" style="animation-delay:-0.92s"><circle cx="1383" cy="22" r="12" fill="url(#bulb-glow)"/><circle cx="1383" cy="22" r="4.6" fill="#FFF3C4"/></g></svg>
+<main class="page" id="retro">
+
+  <!-- 커버: 트리에서 회고를 열면 이 부분이 제일 먼저 보여요 -->
+  <header class="cover">
+    <svg class="sparkle tw" style="left:4%;top:14%;width:40px;height:40px;animation-delay:-0s" viewBox="-22 -22 44 44" aria-hidden="true"><path d="M0 -22 C2 -6 6 -2 22 0 C6 2 2 6 0 22 C-2 6 -6 2 -22 0 C-6 -2 -2 -6 0 -22 Z"/></svg><svg class="sparkle tw" style="left:52%;top:10%;width:26px;height:26px;animation-delay:-0.7s" viewBox="-22 -22 44 44" aria-hidden="true"><path d="M0 -22 C2 -6 6 -2 22 0 C6 2 2 6 0 22 C-2 6 -6 2 -22 0 C-6 -2 -2 -6 0 -22 Z"/></svg><svg class="sparkle tw" style="left:47%;top:78%;width:35px;height:35px;animation-delay:-1.3s" viewBox="-22 -22 44 44" aria-hidden="true"><path d="M0 -22 C2 -6 6 -2 22 0 C6 2 2 6 0 22 C-2 6 -6 2 -22 0 C-6 -2 -2 -6 0 -22 Z"/></svg><svg class="sparkle tw" style="left:93%;top:22%;width:31px;height:31px;animation-delay:-0.4s" viewBox="-22 -22 44 44" aria-hidden="true"><path d="M0 -22 C2 -6 6 -2 22 0 C6 2 2 6 0 22 C-2 6 -6 2 -22 0 C-6 -2 -2 -6 0 -22 Z"/></svg><svg class="sparkle tw" style="left:88%;top:86%;width:44px;height:44px;animation-delay:-1.8s" viewBox="-22 -22 44 44" aria-hidden="true"><path d="M0 -22 C2 -6 6 -2 22 0 C6 2 2 6 0 22 C-2 6 -6 2 -22 0 C-6 -2 -2 -6 0 -22 Z"/></svg><svg class="sparkle tw" style="left:8%;top:88%;width:26px;height:26px;animation-delay:-2.2s" viewBox="-22 -22 44 44" aria-hidden="true"><path d="M0 -22 C2 -6 6 -2 22 0 C6 2 2 6 0 22 C-2 6 -6 2 -22 0 C-6 -2 -2 -6 0 -22 Z"/></svg>
+    <div class="cover-text">
+      <p class="kicker">2026 GROWTH LOG 송년회 · YEAR IN REVIEW</p>
+      <h1>나의 <em>2026</em>년</h1>
+      <p class="oneliner" data-edit="line" data-ph="올해를 한 문장으로 말하면?"></p>
+      <div class="chips">
+        <span class="chip" data-edit="line" data-kw="0" data-retro-keyword data-ph="키워드1"></span>
+        <span class="chip" data-edit="line" data-kw="1" data-retro-keyword data-ph="키워드2"></span>
+        <span class="chip" data-edit="line" data-kw="2" data-retro-keyword data-ph="키워드3"></span>
+      </div>
+    </div>
+    <figure class="polaroid">
+      <div class="photo" data-photo><img alt="올해의 사진"><button type="button" class="del edit-only" aria-label="사진 빼기">×</button></div>
+      <figcaption data-edit="line" data-ph="사진 한 줄 설명 (얼굴 없는 사진이 맞히기 더 재밌어요)"></figcaption>
+    </figure>
+  </header>
+
+  <!-- 2단계 (5분) -->
+  <section class="section">
+    <div class="section-head">
+      <span class="no">KEYWORDS</span>
+      <h2>올해의 키워드</h2>
+      <p class="hint edit-only">2단계 · 5분 — 올해를 설명하는 단어 3개. 위 커버의 # 칸에 적으면 여기도 같이 바뀌어요.</p>
+    </div>
+    <div class="kw-grid">
+      <article class="kw"><span class="n">01</span><h3 data-kw-mirror="0"></h3><p data-edit="multi" data-ph="왜 이 단어인지 한두 줄"></p></article>
+      <article class="kw"><span class="n">02</span><h3 data-kw-mirror="1"></h3><p data-edit="multi" data-ph="왜 이 단어인지 한두 줄"></p></article>
+      <article class="kw"><span class="n">03</span><h3 data-kw-mirror="2"></h3><p data-edit="multi" data-ph="왜 이 단어인지 한두 줄"></p></article>
+    </div>
+    <div class="axis" data-axis>
+      <span>가장 크게 남은 축</span>
+      <button type="button">일</button><button type="button">관계</button><button type="button">건강·개인</button>
+    </div>
+  </section>
+
+  <!-- 1단계 (10분) -->
+  <section class="section">
+    <div class="section-head">
+      <span class="no">TIMELINE</span>
+      <h2>월별 장면</h2>
+      <p class="hint edit-only">1단계 · 10분 — 사진첩이나 캘린더를 1월부터 훑으며 기억나는 장면을 한 줄씩. 비워 둔 달은 저장할 때 숨겨져요.</p>
+    </div>
+    <div class="timeline">
+      <div class="month" data-month><div class="m">1월<small>JAN</small></div><div><div class="text" data-edit="multi" data-ph="어떤 장면이 떠오르나요?"></div><div class="photo" data-photo><img alt=""><button type="button" class="del edit-only" aria-label="사진 빼기">×</button></div></div></div>
+      <div class="month" data-month><div class="m">2월<small>FEB</small></div><div><div class="text" data-edit="multi" data-ph="어떤 장면이 떠오르나요?"></div><div class="photo" data-photo><img alt=""><button type="button" class="del edit-only" aria-label="사진 빼기">×</button></div></div></div>
+      <div class="month" data-month><div class="m">3월<small>MAR</small></div><div><div class="text" data-edit="multi" data-ph="어떤 장면이 떠오르나요?"></div><div class="photo" data-photo><img alt=""><button type="button" class="del edit-only" aria-label="사진 빼기">×</button></div></div></div>
+      <div class="month" data-month><div class="m">4월<small>APR</small></div><div><div class="text" data-edit="multi" data-ph="어떤 장면이 떠오르나요?"></div><div class="photo" data-photo><img alt=""><button type="button" class="del edit-only" aria-label="사진 빼기">×</button></div></div></div>
+      <div class="month" data-month><div class="m">5월<small>MAY</small></div><div><div class="text" data-edit="multi" data-ph="어떤 장면이 떠오르나요?"></div><div class="photo" data-photo><img alt=""><button type="button" class="del edit-only" aria-label="사진 빼기">×</button></div></div></div>
+      <div class="month" data-month><div class="m">6월<small>JUN</small></div><div><div class="text" data-edit="multi" data-ph="어떤 장면이 떠오르나요?"></div><div class="photo" data-photo><img alt=""><button type="button" class="del edit-only" aria-label="사진 빼기">×</button></div></div></div>
+      <div class="month" data-month><div class="m">7월<small>JUL</small></div><div><div class="text" data-edit="multi" data-ph="어떤 장면이 떠오르나요?"></div><div class="photo" data-photo><img alt=""><button type="button" class="del edit-only" aria-label="사진 빼기">×</button></div></div></div>
+      <div class="month" data-month><div class="m">8월<small>AUG</small></div><div><div class="text" data-edit="multi" data-ph="어떤 장면이 떠오르나요?"></div><div class="photo" data-photo><img alt=""><button type="button" class="del edit-only" aria-label="사진 빼기">×</button></div></div></div>
+      <div class="month" data-month><div class="m">9월<small>SEP</small></div><div><div class="text" data-edit="multi" data-ph="어떤 장면이 떠오르나요?"></div><div class="photo" data-photo><img alt=""><button type="button" class="del edit-only" aria-label="사진 빼기">×</button></div></div></div>
+      <div class="month" data-month><div class="m">10월<small>OCT</small></div><div><div class="text" data-edit="multi" data-ph="어떤 장면이 떠오르나요?"></div><div class="photo" data-photo><img alt=""><button type="button" class="del edit-only" aria-label="사진 빼기">×</button></div></div></div>
+      <div class="month" data-month><div class="m">11월<small>NOV</small></div><div><div class="text" data-edit="multi" data-ph="어떤 장면이 떠오르나요?"></div><div class="photo" data-photo><img alt=""><button type="button" class="del edit-only" aria-label="사진 빼기">×</button></div></div></div>
+      <div class="month" data-month><div class="m">12월<small>DEC</small></div><div><div class="text" data-edit="multi" data-ph="어떤 장면이 떠오르나요?"></div><div class="photo" data-photo><img alt=""><button type="button" class="del edit-only" aria-label="사진 빼기">×</button></div></div></div>
+    </div>
+  </section>
+
+  <!-- 3단계 (15분) -->
+  <section class="section">
+    <div class="section-head">
+      <span class="no">KPT</span>
+      <h2>Keep · Problem · Try</h2>
+      <p class="hint edit-only">3단계 · 15분 — 위에서 모은 장면과 키워드를 셋으로 압축해요.</p>
+    </div>
+    <div class="kpt">
+      <article class="k keep"><div class="tag">Keep</div><p class="sub">계속 가져갈 습관이나 성과</p><div class="body" data-edit="multi" data-ph="예) 매일 아침 30분 개발 일지"></div></article>
+      <article class="k problem"><div class="tag">Problem</div><p class="sub">에너지를 깎아먹거나 막혔던 지점</p><div class="body" data-edit="multi" data-ph="예) 일정을 너무 많이 잡음"></div></article>
+      <article class="k try"><div class="tag">Try</div><p class="sub">내년에 딱 한 번만이라도 해볼 실험</p><div class="body" data-edit="multi" data-ph="예) 분기에 한 번 발표해 보기"></div></article>
+    </div>
+  </section>
+
+  <section class="closing">
+    <div class="label">TO. 2027년의 나</div>
+    <div class="letter" data-edit="multi" data-ph="내년의 나에게 한마디"></div>
+  </section>
+
+  <footer>GROWTH LOG 6기 송년회 · 2026.12.19</footer>
+
+  <div class="toolbar edit-only" data-toolbar>
+    <span class="msg" data-msg>글자를 눌러 바로 고치고, 사진 칸을 눌러 사진을 넣어요.</span>
+    <span class="size" data-size></span>
+    <button type="button" class="save" data-save>HTML로 저장</button>
+  </div>
+</main>
+
+<script>
+/* 편집 기능. 회고 트리 안(iframe)에서 열리면 아무것도 하지 않고 보기 전용으로 보여요. */
+(function () {
+  var LIMIT = 3.5 * 1024 * 1024;
+  var PHOTO_MAX = 1280;
+  var inFrame;
+  try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
+  if (inFrame || /\/reflection\/[^/]+\/raw/.test(location.pathname)) return;
+
+  var root = document.documentElement;
+  var main = document.getElementById("retro");
+  var KEY = "growthlog-retro-2026:" + location.pathname;
+
+  try {
+    var saved = localStorage.getItem(KEY);
+    if (saved) main.innerHTML = saved;
+  } catch (e) { /* 자동 저장을 못 읽으면 파일 내용 그대로 */ }
+
+  root.classList.add("editing");
+  var all = function (sel) { return Array.prototype.slice.call(main.querySelectorAll(sel)); };
+  all(".is-empty").forEach(function (el) { el.classList.remove("is-empty"); });
+
+  var plain = false;
+  try { var t = document.createElement("div"); t.contentEditable = "plaintext-only"; plain = t.contentEditable === "plaintext-only"; } catch (e) {}
+
+  var msgEl = main.querySelector("[data-msg]");
+  var sizeEl = main.querySelector("[data-size]");
+  var defaultMsg = msgEl.textContent;
+  var msgTimer = null;
+  function say(text) {
+    msgEl.textContent = text;
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(function () { msgEl.textContent = defaultMsg; }, 4000);
+  }
+
+  function setupEditable() {
+    all("[data-edit]").forEach(function (el) {
+      el.setAttribute("contenteditable", plain ? "plaintext-only" : "true");
+      el.setAttribute("spellcheck", "false");
+    });
+  }
+
+  function mirrorKeywords() {
+    all("[data-kw]").forEach(function (chip) {
+      var target = main.querySelector('[data-kw-mirror="' + chip.getAttribute("data-kw") + '"]');
+      if (target) target.textContent = chip.textContent.trim();
+    });
+  }
+
+  function serialize() {
+    var clone = root.cloneNode(true);
+    clone.classList.remove("editing");
+    var c = clone.querySelector("#retro");
+    var q = function (sel) { return Array.prototype.slice.call(c.querySelectorAll(sel)); };
+    q("[contenteditable]").forEach(function (el) { el.removeAttribute("contenteditable"); el.removeAttribute("spellcheck"); });
+    q("[data-edit]").forEach(function (el) { if (!el.textContent.trim()) el.classList.add("is-empty"); });
+    q("[data-kw-mirror]").forEach(function (el) { if (!el.textContent.trim()) el.classList.add("is-empty"); });
+    q("[data-photo]").forEach(function (el) { if (!el.classList.contains("has-img")) el.classList.add("is-empty"); });
+    q("[data-month]").forEach(function (el) {
+      var text = el.querySelector("[data-edit]");
+      if (text && !text.textContent.trim() && !el.querySelector(".has-img")) el.classList.add("is-empty");
+    });
+    q("[data-axis]").forEach(function (el) { if (!el.querySelector(".on")) el.classList.add("is-empty"); });
+    return "<!doctype html>\n" + clone.outerHTML;
+  }
+
+  function byteSize(text) { return new Blob([text]).size; }
+  function fmt(bytes) { return bytes >= 1024 * 1024 ? (bytes / 1024 / 1024).toFixed(1) + "MB" : Math.ceil(bytes / 1024) + "KB"; }
+  function updateSize() {
+    var size = byteSize(serialize());
+    sizeEl.textContent = fmt(size) + " / " + fmt(LIMIT);
+    sizeEl.classList.toggle("over", size > LIMIT);
+    return size;
+  }
+
+  var saveTimer = null;
+  function autosave(withSize) {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      try { localStorage.setItem(KEY, main.innerHTML); }
+      catch (e) { say("브라우저 임시 저장 공간이 꽉 찼어요. [HTML로 저장]으로 파일을 저장해 두세요."); }
+      if (withSize) updateSize();
+    }, 500);
+  }
+
+  main.addEventListener("input", function (e) {
+    var el = e.target.closest && e.target.closest("[data-edit]");
+    if (!el) return;
+    if (!el.textContent.trim() && el.innerHTML !== "") el.innerHTML = "";
+    if (el.hasAttribute("data-kw")) mirrorKeywords();
+    autosave(false);
+  });
+
+  main.addEventListener("keydown", function (e) {
+    var el = e.target.closest && e.target.closest('[data-edit="line"]');
+    if (el && e.key === "Enter") { e.preventDefault(); el.blur(); }
+  });
+
+  main.addEventListener("paste", function (e) {
+    var el = e.target.closest && e.target.closest("[data-edit]");
+    if (!el) return;
+    e.preventDefault();
+    var text = (e.clipboardData || window.clipboardData).getData("text/plain");
+    if (el.getAttribute("data-edit") === "line") text = text.replace(/\s*\n\s*/g, " ");
+    document.execCommand("insertText", false, text);
+  });
+
+  function compress(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var scale = Math.min(1, PHOTO_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL("image/jpeg", 0.8));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("decode")); };
+      img.src = url;
+    });
+  }
+
+  function pickPhoto(slot) {
+    var input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.onchange = function () {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      say("사진을 줄이는 중…");
+      compress(file).then(function (dataUrl) {
+        slot.querySelector("img").setAttribute("src", dataUrl);
+        slot.classList.add("has-img");
+        say("사진을 넣었어요.");
+        autosave(true);
+      }, function () {
+        say("이 사진은 읽지 못했어요. JPG나 PNG로 바꿔서 넣어 주세요.");
+      });
+    };
+    input.click();
+  }
+
+  main.addEventListener("click", function (e) {
+    var del = e.target.closest(".del");
+    if (del) {
+      var holder = del.closest("[data-photo]");
+      holder.querySelector("img").removeAttribute("src");
+      holder.classList.remove("has-img");
+      autosave(true);
+      return;
+    }
+    var slot = e.target.closest("[data-photo]");
+    if (slot) { pickPhoto(slot); return; }
+    var axisBtn = e.target.closest("[data-axis] button");
+    if (axisBtn) {
+      var was = axisBtn.classList.contains("on");
+      Array.prototype.forEach.call(axisBtn.parentNode.querySelectorAll("button"), function (b) { b.classList.remove("on"); });
+      if (!was) axisBtn.classList.add("on");
+      autosave(false);
+      return;
+    }
+    if (e.target.closest("[data-save]")) {
+      var html = serialize();
+      var size = byteSize(html);
+      if (size > 3.5 * 1024 * 1024) {
+        say("파일이 " + fmt(size) + "예요. 3.5MB를 넘으면 올릴 수 없어서 사진을 몇 장 빼 주세요.");
+      }
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+      a.download = "나의-2026-회고.html";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      if (size <= LIMIT) say("저장했어요! 이 파일을 회고 트리에 올려 주세요.");
+    }
+  });
+
+  setupEditable();
+  mirrorKeywords();
+  updateSize();
+})();
+</script>
+</body>
+</html>

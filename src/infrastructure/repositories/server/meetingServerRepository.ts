@@ -43,6 +43,25 @@ export class MeetingServerRepository {
   }
 
   /**
+   * 최근 회차를 모임 일자 내림차순으로 조회합니다.
+   *
+   * @param {number} limit - 가져올 개수 (1 이상)
+   * @returns {Promise<Meeting[]>} 회차 목록
+   * @throws {Error} limit이 1보다 작은 경우
+   */
+  async listRecent(limit: number): Promise<Meeting[]> {
+    if (limit < 1) {
+      throw new Error("limit must be greater than 0");
+    }
+    const snapshot = await this.collectionRef.orderBy("meetingDate", "desc").limit(limit).get();
+    const result: Meeting[] = [];
+    for (const doc of snapshot.docs) {
+      result.push({ id: doc.id, ...doc.data() } as Meeting);
+    }
+    return result;
+  }
+
+  /**
    * 회차를 추가합니다.
    *
    * @param {MeetingInput} data - 회차 정보
