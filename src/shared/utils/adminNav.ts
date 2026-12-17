@@ -83,6 +83,38 @@ export function findActiveAdminNavGroupId(
 }
 
 /**
+ * 그룹 메뉴를 평소 메뉴와 보관(archived) 메뉴로 나눕니다. 순서는 유지합니다.
+ *
+ * @param {readonly AdminNavItem[]} items - 그룹 메뉴
+ * @returns {{ current: AdminNavItem[]; archived: AdminNavItem[] }} 나눈 메뉴
+ */
+export function splitArchivedAdminNavItems(items: readonly AdminNavItem[]): {
+  current: AdminNavItem[];
+  archived: AdminNavItem[];
+} {
+  const current: AdminNavItem[] = [];
+  const archived: AdminNavItem[] = [];
+  for (const item of items) {
+    if (item.archived) {
+      archived.push(item);
+    } else {
+      current.push(item);
+    }
+  }
+  return { current, archived };
+}
+
+/**
+ * 그룹 안 보관 목록의 접힘 상태 저장 키를 만듭니다.
+ *
+ * @param {string} groupId - 그룹 ID
+ * @returns {string} 저장 키
+ */
+export function getArchivedSectionKey(groupId: string): string {
+  return `${groupId}:archived`;
+}
+
+/**
  * localStorage에 저장된 그룹 접힘 상태 문자열을 해석합니다.
  *
  * 저장값이 없거나 깨져 있으면 빈 객체를 돌려줍니다.

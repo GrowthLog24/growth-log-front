@@ -21,6 +21,7 @@ import {
   IdCard,
   Hammer,
   ShieldCheck,
+  PartyPopper,
   type LucideIcon,
 } from "lucide-react";
 import type { UserRole } from "@/domain/entities";
@@ -35,6 +36,11 @@ export interface AdminNavItem {
   badge?: string;
   /** 이 역할에게만 메뉴를 보여 줍니다 (없으면 모두에게 표시) */
   roles?: readonly UserRole[];
+  /**
+   * 끝난 행사처럼 자주 쓰지 않는 메뉴면 true.
+   * 그룹 안의 접힌 하위 목록(archivedTitle)으로 옮겨집니다. 페이지는 그대로 열 수 있습니다.
+   */
+  archived?: boolean;
 }
 
 /**
@@ -46,6 +52,8 @@ export interface AdminNavGroup {
   title: string;
   icon: LucideIcon;
   items: AdminNavItem[];
+  /** archived 메뉴를 모아 두는 하위 목록 제목 (기본: "지난 항목") */
+  archivedTitle?: string;
 }
 
 /**
@@ -74,13 +82,27 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   },
   {
     id: "operations",
-    title: "모임·행사 운영",
+    title: "모임 운영",
     icon: ClipboardCheck,
     items: [
       { title: "정기모임 출결", href: "/admin/meetings", icon: ClipboardCheck },
       { title: "출석 통계", href: "/admin/attendance", icon: BarChart3 },
+    ],
+  },
+  /**
+   * 행사 그룹
+   *
+   * - 새 행사용 페이지를 만들면 items에 한 줄 추가합니다.
+   * - 행사가 끝나면 지우지 말고 `archived: true`만 붙입니다. "지난 행사" 아래로 접힙니다.
+   */
+  {
+    id: "events",
+    title: "행사",
+    icon: PartyPopper,
+    archivedTitle: "지난 행사",
+    items: [
       { title: "행사 타임테이블", href: "/admin/events", icon: CalendarClock },
-      { title: "해커톤", href: "/admin/hackathon", icon: Hammer },
+      { title: "6기 해커톤 (11월)", href: "/admin/hackathon", icon: Hammer, archived: true },
     ],
   },
   {

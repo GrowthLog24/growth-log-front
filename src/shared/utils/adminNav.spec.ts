@@ -5,8 +5,10 @@ import type { AdminNavGroup } from "@/shared/constants/admin";
 import {
   filterAdminNavGroups,
   findActiveAdminNavGroupId,
+  getArchivedSectionKey,
   isAdminNavItemActive,
   parseAdminNavOpenState,
+  splitArchivedAdminNavItems,
 } from "./adminNav";
 
 describe("isAdminNavItemActive", () => {
@@ -71,8 +73,33 @@ describe("findActiveAdminNavGroupId", () => {
     expect(findActiveAdminNavGroupId(ADMIN_NAV_GROUPS, "/admin/members/abc")).toBe("members");
   });
 
+  it("보관된 메뉴 페이지도 자기 그룹을 찾는다", () => {
+    expect(findActiveAdminNavGroupId(ADMIN_NAV_GROUPS, "/admin/hackathon")).toBe("events");
+  });
+
   it("대시보드는 어느 그룹에도 속하지 않는다", () => {
     expect(findActiveAdminNavGroupId(ADMIN_NAV_GROUPS, "/admin")).toBeNull();
+  });
+});
+
+describe("splitArchivedAdminNavItems", () => {
+  it("보관 메뉴를 따로 모으고 순서를 유지한다", () => {
+    const items = [
+      { title: "a", href: "/admin/a", icon: ShieldCheck },
+      { title: "b", href: "/admin/b", icon: ShieldCheck, archived: true },
+      { title: "c", href: "/admin/c", icon: ShieldCheck },
+      { title: "d", href: "/admin/d", icon: ShieldCheck, archived: true },
+    ];
+    const { current, archived } = splitArchivedAdminNavItems(items);
+    expect(current.map((item) => item.title)).toEqual(["a", "c"]);
+    expect(archived.map((item) => item.title)).toEqual(["b", "d"]);
+  });
+
+  it("보관 목록 저장 키는 그룹 ID와 겹치지 않는다", () => {
+    const ids = ADMIN_NAV_GROUPS.map((group) => group.id);
+    for (const id of ids) {
+      expect(ids).not.toContain(getArchivedSectionKey(id));
+    }
   });
 });
 
