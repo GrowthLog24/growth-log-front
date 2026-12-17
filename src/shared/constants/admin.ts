@@ -20,8 +20,10 @@ import {
   Send,
   IdCard,
   Hammer,
+  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
+import type { UserRole } from "@/domain/entities";
 
 /**
  * 관리자 네비게이션 아이템 타입
@@ -32,6 +34,8 @@ export interface AdminNavItem {
   icon: LucideIcon;
   badge?: string;
   children?: AdminNavItem[];
+  /** 이 역할에게만 메뉴를 보여 줍니다 (없으면 모두에게 표시) */
+  roles?: readonly UserRole[];
 }
 
 /**
@@ -144,6 +148,12 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     href: "/admin/settings",
     icon: Settings,
   },
+  {
+    title: "관리자 계정",
+    href: "/admin/accounts",
+    icon: ShieldCheck,
+    roles: ["admin"],
+  },
 ];
 
 /**
@@ -170,4 +180,5 @@ export const ADMIN_PAGE_TITLES: Record<string, string> = {
   "/admin/promotion-materials": "홍보물 제작",
   "/admin/cta": "CTA 버튼 설정",
   "/admin/settings": "사이트 정보 설정",
+  "/admin/accounts": "관리자 계정",
 };

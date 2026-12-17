@@ -11,19 +11,21 @@ import type { UserRole } from "@/domain/entities";
  * - members: 멤버 관리, 모집·사전등록
  * - promotion: 홍보물 QR
  * - siteSettings: CTA 버튼, 사이트 정보
+ * - accounts: 관리자 계정 관리 (admin 전용)
  */
 export type AdminPermissionGroup =
   | "content"
   | "operations"
   | "members"
   | "promotion"
-  | "siteSettings";
+  | "siteSettings"
+  | "accounts";
 
 /**
  * 그룹별로 쓰기를 허용하는 역할
  *
- * 정책이 정해지기 전까지는 로그인 가능한 역할(admin, editor) 모두에게 열어 둡니다.
- * 그룹별로 권한을 좁히려면 이 표만 수정합니다.
+ * 관리자 계정 관리(accounts)만 admin 전용이고, 나머지는 로그인 가능한 역할
+ * (admin, editor) 모두에게 열어 둡니다. 그룹별로 권한을 좁히려면 이 표만 수정합니다.
  */
 export const ADMIN_PERMISSIONS: Readonly<
   Record<AdminPermissionGroup, readonly UserRole[]>
@@ -33,6 +35,7 @@ export const ADMIN_PERMISSIONS: Readonly<
   members: ["admin", "editor"],
   promotion: ["admin", "editor"],
   siteSettings: ["admin", "editor"],
+  accounts: ["admin"],
 };
 
 /**

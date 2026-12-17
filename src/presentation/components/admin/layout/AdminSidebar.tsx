@@ -4,20 +4,26 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { ADMIN_NAV_ITEMS } from "@/shared/constants/admin";
+import type { UserRole } from "@/domain/entities";
 
 interface AdminSidebarNavProps {
   onNavigate?: () => void;
+  /** 로그인한 사용자 역할 (roles가 지정된 메뉴 노출 여부 판단) */
+  role?: UserRole | null;
 }
 
 /**
  * 관리자 사이드바 네비게이션 목록 (데스크톱 사이드바·모바일 드로어 공용)
  */
-export function AdminSidebarNav({ onNavigate }: AdminSidebarNavProps) {
+export function AdminSidebarNav({ onNavigate, role }: AdminSidebarNavProps) {
   const pathname = usePathname();
+  const visibleItems = ADMIN_NAV_ITEMS.filter(
+    (item) => !item.roles || (role != null && item.roles.includes(role))
+  );
 
   return (
     <nav className="flex flex-col gap-1 p-4">
-      {ADMIN_NAV_ITEMS.map((item) => {
+      {visibleItems.map((item) => {
         const isActive =
           pathname === item.href ||
           (item.href !== "/admin" && pathname.startsWith(item.href));
@@ -51,10 +57,10 @@ export function AdminSidebarNav({ onNavigate }: AdminSidebarNavProps) {
 /**
  * 관리자 좌측 사이드바 컴포넌트 (데스크톱 전용, lg 이상 표시)
  */
-export function AdminSidebar() {
+export function AdminSidebar({ role }: { role?: UserRole | null }) {
   return (
     <aside className="fixed left-0 top-14 z-40 hidden h-[calc(100vh-3.5rem)] w-56 overflow-y-auto border-r border-gray-5 bg-white lg:block">
-      <AdminSidebarNav />
+      <AdminSidebarNav role={role} />
     </aside>
   );
 }
