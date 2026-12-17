@@ -63,6 +63,12 @@ export const COLLECTIONS = {
   /** 정기모임 출결 기록 */
   ATTENDANCES: "attendances",
 
+  /** 송년회 회고 (서버 전용, 이름은 트리에 노출하지 않음) */
+  RETROS: "retros",
+
+  /** 송년회 회고 제출 설정·참여 명단 (서버 전용, 제출 코드가 들어 있음) */
+  RETRO_ADMIN: "retroAdmin",
+
   /** 홍보물 QR 링크 */
   PROMOTION_LINKS: "promotionLinks",
 

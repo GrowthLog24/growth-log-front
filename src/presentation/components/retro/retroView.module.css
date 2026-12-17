@@ -1,0 +1,8 @@
+.page { height: 100vh; display: flex; flex-direction: column; background: #FFF4E3; color: #222222; font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif; }
+.header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 24px clamp(16px, 4vw, 48px) 16px; border-bottom: 1px solid #F0E2CC; flex-wrap: wrap; }
+.meta { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: #00962B; }
+.keywords { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: clamp(28px, 5vw, 44px); line-height: 1.15; font-weight: 900; letter-spacing: -1px; color: #00962B; word-break: keep-all; }
+.keywords span:nth-child(2) { color: #DF5900; }
+.keywords span:nth-child(3) { color: #222222; }
+.back { padding: 10px 0; color: #00962B; font-weight: 700; }
+.frame { flex: 1; width: 100%; border: 0; background: #fff; }
