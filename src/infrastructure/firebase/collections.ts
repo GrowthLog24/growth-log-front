@@ -69,6 +69,9 @@ export const COLLECTIONS = {
   /** 송년회 회고 제출 설정·참여 명단 (서버 전용, 제출 코드가 들어 있음) */
   RETRO_ADMIN: "retroAdmin",
 
+  /** 송년회 밸런스게임 (서버 전용) */
+  BALANCE_GAME: "balanceGame",
+
   /** 홍보물 QR 링크 */
   PROMOTION_LINKS: "promotionLinks",
 

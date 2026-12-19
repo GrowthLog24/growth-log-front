@@ -9,6 +9,7 @@ import { SITE_METADATA } from "@/shared/constants";
  * - /admin 경로는 크롤링 차단
  * - /api 경로는 크롤링 차단
  * - /reflection (송년회 회고) 경로는 크롤링 차단
+ * - /balance (송년회 밸런스게임) 경로는 크롤링 차단
  * - sitemap.xml 위치 명시
  *
  * @see https://nextjs.org/docs/app/api-reference/file-conventions/metadata/robots
@@ -21,7 +22,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin", "/admin/", "/api", "/api/", "/reflection", "/reflection/"],
+        disallow: ["/admin", "/admin/", "/api", "/api/", "/reflection", "/reflection/", "/balance", "/balance/"],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
