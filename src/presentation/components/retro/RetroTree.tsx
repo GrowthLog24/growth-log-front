@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import { defaultOrnamentKind, type OrnamentKind } from "@/domain/retro/ornaments";
 import { OrnamentShape, ornamentBaseColor, ornamentDisplayColor } from "./OrnamentShape";
 import { garlandPoints, layoutOrnaments } from "./treeLayout";
@@ -15,6 +16,8 @@ import styles from "./retroTree.module.css";
 export interface TreeRetro {
   id: string;
   no: number;
+  /** 트리 자리 번호 (처음 제출한 순서). 새 회고가 들어와도 바뀌지 않습니다 */
+  slot: number;
   ornament: OrnamentKind | null;
   /** 올해의 키워드 3개 */
   keywords: readonly string[];
@@ -27,6 +30,9 @@ interface RetroTreeProps {
   /** 제출 마감 시각·제출 스위치 (어드민 설정) */
   status: RetroPublicStatus;
 }
+
+/** 새로 들어온 회고를 다시 읽는 간격 */
+const REFRESH_MS = 20_000;
 
 const STAGE_W = 1440;
 const STAGE_H = 900;
@@ -73,17 +79,21 @@ export function RetroTree({ retros, loadError, status }: RetroTreeProps) {
 
   const bulbs = useMemo(makeBulbs, []);
   const ornaments = useMemo(() => {
-    const pts = layoutOrnaments(retros.length);
-    return retros.map((retro, i) => {
-      const kind = retro.ornament ?? defaultOrnamentKind(i);
-      const base = ornamentBaseColor(i);
+    // 자리·기본 모양·색은 번호(무작위)가 아니라 자리 번호(제출 순서)로 정해서, 새 회고가 들어와도 그대로입니다
+    let slotCount = 0;
+    for (const retro of retros) slotCount = Math.max(slotCount, retro.slot + 1);
+    const pts = layoutOrnaments(slotCount);
+    return retros.map((retro) => {
+      const { slot } = retro;
+      const kind = retro.ornament ?? defaultOrnamentKind(slot);
+      const base = ornamentBaseColor(slot);
       return {
         retro,
         kind,
         base,
         display: ornamentDisplayColor(kind, base),
-        point: pts[i] ?? { x: 400, y: 600 },
-        delay: `-${((i * 0.37) % 2.4).toFixed(2)}s`,
+        point: pts[slot] ?? { x: 400, y: 600 },
+        delay: `-${((slot * 0.37) % 2.4).toFixed(2)}s`,
       };
     });
   }, [retros]);
@@ -98,6 +108,18 @@ export function RetroTree({ retros, loadError, status }: RetroTreeProps) {
   useEffect(() => () => {
     if (timerRef.current) clearTimeout(timerRef.current);
   }, []);
+
+  // 띄워 둔 트리에도 새 제출이 달리도록 주기적으로 서버에서 다시 읽습니다.
+  // 뽑기·카드·회고 보기 상태는 목록 순서(번호)로 기억하므로, 아무것도 고르지 않았을 때만 읽습니다.
+  const router = useRouter();
+  const idle = !rolling && selected === null && viewing === null;
+  useEffect(() => {
+    if (!idle) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [idle, router]);
 
   const openViewer = useCallback((i: number) => {
     setViewing(i);
