@@ -193,6 +193,8 @@ export function RetroTree({ retros, loadError, status }: RetroTreeProps) {
           <p className={styles.lead}>올해 쓴 회고 하나가 오너먼트 하나가 돼요.<br />뽑히면 누구 회고인지 같이 맞혀 봐요.</p>
           <div className={styles.count}><strong>{retros.length}</strong><span>개의 회고가 달렸어요</span></div>
           <DeadlineBadge status={status} now={now} />
+          {/* 뽑은 카드가 열려 있으면 패널이 넘치지 않게 숨깁니다 */}
+          {selected === null && !rolling && <WriteLink status={status} now={now} />}
           <div className={styles.actions}>
             <button className={styles.pick} type="button" onClick={pickRandom} disabled={rolling || left === 0}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" /><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" /><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" /><circle cx="12" cy="12" r="1.2" fill="currentColor" /></svg>
@@ -383,6 +385,21 @@ const serverClockSnapshot = () => null;
 /** 1초마다 바뀌는 현재 시각 (서버 렌더에서는 null) */
 function useNow(): number | null {
   return useSyncExternalStore(subscribeClock, clockSnapshot, serverClockSnapshot);
+}
+
+/**
+ * 회고 작성 주소 (마감 안내 아래). 제출을 받는 동안만 보여 줍니다.
+ * 주소는 브라우저에서 읽으므로 시계가 돌기 시작한 뒤(브라우저)에만 그립니다.
+ */
+function WriteLink({ status, now }: { status: RetroPublicStatus; now: number | null }) {
+  if (now == null || !status.accepting || isDeadlinePassed(status.deadline, now)) return null;
+  const url = `${window.location.host.replace(/^admin\./, "")}/reflection/write`;
+  return (
+    <a className={styles.writeLink} href="/reflection/write" target="_blank" rel="noreferrer">
+      <span className={styles.writeLinkLabel}>회고 쓰러 가기</span>
+      <strong>{url}</strong>
+    </a>
+  );
 }
 
 /** 회고 제출 마감 안내 (마감 시각 · 남은 시간 · 마감됨) */

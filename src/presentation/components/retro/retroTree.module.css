@@ -94,3 +94,10 @@
 @keyframes twinkle { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
 @media (prefers-reduced-motion: reduce) { .orn, .star, .bulb { animation: none; } }
+
+/* 회고 작성 주소 (마감 안내 아래) */
+.writeLink { margin-top: 10px; align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px;
+  border: 1px dashed rgba(227,194,122,.6); border-radius: 12px; color: #FFFBEF; text-decoration: none; }
+.writeLink:hover { background: rgba(227,194,122,.1); }
+.writeLinkLabel { font-size: 14px; font-weight: 700; color: rgba(255,251,239,.75); }
+.writeLink strong { font-size: 19px; font-weight: 800; letter-spacing: -.3px; color: #F3DFA8; }
