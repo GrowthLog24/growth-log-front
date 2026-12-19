@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import { defaultOrnamentKind, type OrnamentKind } from "@/domain/retro/ornaments";
 import { OrnamentShape, ornamentBaseColor, ornamentDisplayColor } from "./OrnamentShape";
 import { garlandPoints, layoutOrnaments } from "./treeLayout";
@@ -27,6 +28,9 @@ interface RetroTreeProps {
   /** 제출 마감 시각·제출 스위치 (어드민 설정) */
   status: RetroPublicStatus;
 }
+
+/** 새로 들어온 회고를 다시 읽는 간격 */
+const REFRESH_MS = 20_000;
 
 const STAGE_W = 1440;
 const STAGE_H = 900;
@@ -98,6 +102,18 @@ export function RetroTree({ retros, loadError, status }: RetroTreeProps) {
   useEffect(() => () => {
     if (timerRef.current) clearTimeout(timerRef.current);
   }, []);
+
+  // 띄워 둔 트리에도 새 제출이 달리도록 주기적으로 서버에서 다시 읽습니다.
+  // 뽑기·카드·회고 보기 상태는 목록 순서(번호)로 기억하므로, 아무것도 고르지 않았을 때만 읽습니다.
+  const router = useRouter();
+  const idle = !rolling && selected === null && viewing === null;
+  useEffect(() => {
+    if (!idle) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [idle, router]);
 
   const openViewer = useCallback((i: number) => {
     setViewing(i);
