@@ -16,6 +16,7 @@ import {
   type BalanceSaveQuestionsResult,
 } from "@/infrastructure/repositories/server/balanceServerRepository";
 import { isHostAction, parseBalanceQuestions, type BalanceHostAction } from "@/domain/balance/rules";
+import { parseStageSecs } from "@/domain/balance/stages";
 
 const GROUP = "operations";
 
@@ -26,16 +27,18 @@ const HOST_CODE_MAX_LENGTH = 40;
 export interface BalanceAdminData extends BalanceAdminSnapshot {
   /** 환경변수 BALANCE_HOST_CODE가 있는지 (어드민 코드가 비었을 때 이 값을 씀) */
   envHostCodeConfigured: boolean;
+  /** 응답을 만든 서버 시각 (epoch ms). 남은 시간 계산용 */
+  serverNow: number;
 }
 
 /** 밸런스게임 어드민 데이터 조회 (진행자 코드가 있어 공개 화면에서 읽지 않음) */
 export async function getBalanceAdminDataAction(): Promise<BalanceAdminData> {
   await requireAdminPermission(GROUP);
   const snapshot = await balanceServerRepository.getAdminSnapshot();
-  return { ...snapshot, envHostCodeConfigured: Boolean(process.env.BALANCE_HOST_CODE?.trim()) };
+  return { ...snapshot, envHostCodeConfigured: Boolean(process.env.BALANCE_HOST_CODE?.trim()), serverNow: Date.now() };
 }
 
-/** 이전·다음 질문, 전체 초기화 (진행자 코드 없이 어드민 권한으로) */
+/** 이전·다음 질문, 전체 초기화, 토론 단계 시작·연장·종료 (진행자 코드 없이 어드민 권한으로) */
 export async function controlBalanceAction(action: BalanceHostAction): Promise<void> {
   await requireAdminPermission(GROUP);
   if (!isHostAction(action)) throw new Error("없는 동작입니다.");
@@ -67,4 +70,13 @@ export async function saveBalanceHostCodeAction(hostCode: string): Promise<void>
   await requireAdminPermission(GROUP);
   if (typeof hostCode !== "string") throw new Error("진행자 코드 형식이 올바르지 않습니다.");
   await balanceServerRepository.saveHostCode(hostCode.trim().slice(0, HOST_CODE_MAX_LENGTH));
+}
+
+/** 토론 단계별 시간 저장 (초, 다음에 시작하는 단계부터 적용) */
+export async function saveBalanceStageSecsAction(stageSecs: number[]): Promise<{ error?: string }> {
+  await requireAdminPermission(GROUP);
+  const parsed = parseStageSecs(stageSecs);
+  if (!parsed.ok) return { error: parsed.error };
+  await balanceServerRepository.saveStageSecs(parsed.value);
+  return {};
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Copy, ExternalLink, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, ExternalLink, Play, Plus, RotateCcw, Square } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,25 +13,41 @@ import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   controlBalanceAction,
+  saveBalanceStageSecsAction,
   saveBalanceHostCodeAction,
   setBalanceAcceptingAction,
   type BalanceAdminData,
 } from "@/app/admin/_actions/balance";
-import { percent, type BalanceHostAction } from "@/domain/balance/rules";
+import { formatCountdown, percent, type BalanceHostAction } from "@/domain/balance/rules";
+import {
+  BALANCE_EXTEND_SEC,
+  BALANCE_STAGE_MAX_SEC,
+  BALANCE_STAGE_MIN_SEC,
+  BALANCE_STAGES,
+  totalStageSec,
+} from "@/domain/balance/stages";
+import { useCountdown } from "@/presentation/components/balance/useBalanceState";
 import { copyToClipboard } from "../hackathon/copyToClipboard";
 
 interface BalanceProgressSectionProps {
   data: BalanceAdminData;
+  /** 서버 시각 - 이 기기 시각 (ms) */
+  clockOffset: number;
   onChanged: () => Promise<void>;
 }
 
 /**
  * 진행 탭: 지금 질문과 실시간 표, 이전/다음/전체 초기화, 투표 받기 스위치, 진행자 코드, 링크, 질문별 결과
  */
-export function BalanceProgressSection({ data, onChanged }: BalanceProgressSectionProps) {
+export function BalanceProgressSection({ data, clockOffset, onChanged }: BalanceProgressSectionProps) {
   const [busy, setBusy] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [hostCode, setHostCode] = useState(data.hostCode);
+  const [stageInputs, setStageInputs] = useState(() => data.stageSecs.map(String));
+  const { phase, remainingMs } = useCountdown(data.stage, data.endsAt, clockOffset);
+  const stageNow = data.stage >= 0 ? BALANCE_STAGES[data.stage] : undefined;
+  const stageNext = BALANCE_STAGES[data.stage + 1];
+  const stageSecsChanged = stageInputs.some((v, i) => Number(v) !== data.stageSecs[i]);
 
   const current = data.questions[data.index];
   const counts = data.results[data.index] ?? { A: 0, B: 0 };
@@ -45,7 +61,7 @@ export function BalanceProgressSection({ data, onChanged }: BalanceProgressSecti
       await onChanged();
     } catch (error) {
       console.error(`[balance-admin] ${label}`, error);
-      toast.error("바꾸지 못했습니다.");
+      toast.error(label === "stage secs" && error instanceof Error ? error.message : "바꾸지 못했습니다.");
     } finally {
       setBusy(false);
     }
@@ -53,6 +69,16 @@ export function BalanceProgressSection({ data, onChanged }: BalanceProgressSecti
 
   const control = (action: BalanceHostAction, message: string) =>
     run(() => controlBalanceAction(action), message, action);
+
+  const saveStageSecs = () =>
+    run(
+      async () => {
+        const res = await saveBalanceStageSecsAction(stageInputs.map(Number));
+        if (res.error) throw new Error(res.error);
+      },
+      "단계별 시간을 저장했어요. 다음에 시작하는 단계부터 적용돼요.",
+      "stage secs",
+    );
 
   const origin = typeof window === "undefined" ? "" : window.location.origin.replace("//admin.", "//");
   const links = [
@@ -90,6 +116,50 @@ export function BalanceProgressSection({ data, onChanged }: BalanceProgressSecti
               ))}
             </div>
             <p className="text-sm text-muted-foreground tabular-nums">{total}명 참여</p>
+            <div className="space-y-3 rounded-lg border p-3">
+              <div className="flex flex-wrap gap-1.5">
+                {BALANCE_STAGES.map((stage, i) => {
+                  const active = i === data.stage && phase === "running";
+                  const done = i < data.stage || (i === data.stage && !active);
+                  return (
+                    <Badge key={stage.label} variant={active ? "default" : "outline"} className={done ? "opacity-50" : undefined}>
+                      {done ? "✓ " : ""}
+                      {stage.label} {formatCountdown((data.stageSecs[i] ?? stage.defaultSec) * 1000)}
+                    </Badge>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="min-w-36">
+                  <p className="text-xs text-muted-foreground">
+                    {phase === "ready" && "토론 시작 전 · 투표 받는 중"}
+                    {phase === "running" && `${stageNow?.label} 진행 중`}
+                    {phase === "between" && `${stageNow?.label} 끝 · 다음 ${stageNext?.label}`}
+                    {phase === "finished" && "토론 종료 · 투표 마감"}
+                  </p>
+                  <p className={`text-3xl font-bold tabular-nums ${phase === "running" && remainingMs <= 10_000 ? "text-destructive" : ""}`}>
+                    {phase === "running" ? formatCountdown(remainingMs) : phase === "finished" ? "끝" : "-"}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    disabled={busy || phase === "running" || !stageNext}
+                    onClick={() => void control("start", `${stageNext?.label}을 시작했어요.`)}
+                  >
+                    <Play /> {stageNext ? `${stageNext.label} 시작` : "모든 단계 끝"}
+                  </Button>
+                  <Button variant="outline" disabled={busy || data.stage < 0} onClick={() => void control("extend", `${BALANCE_EXTEND_SEC}초 늘렸어요.`)}>
+                    <Plus /> {BALANCE_EXTEND_SEC}초
+                  </Button>
+                  <Button variant="outline" disabled={busy || phase !== "running"} onClick={() => void control("stop", "이 단계를 끝냈어요.")}>
+                    <Square /> 이 단계 끝내기
+                  </Button>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                투표는 질문이 뜬 때부터 마지막 단계(B팀 반박)가 끝날 때까지 받아요. 마지막 단계에서 +{BALANCE_EXTEND_SEC}초를 누르면 다시 열려요.
+              </p>
+            </div>
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
@@ -134,8 +204,46 @@ export function BalanceProgressSection({ data, onChanged }: BalanceProgressSecti
 
           <Card>
             <CardHeader>
+              <CardTitle>단계별 시간</CardTitle>
+              <CardDescription>
+                한 판 토론 {formatCountdown(totalStageSec(stageInputs.map((v) => Number(v) || 0)) * 1000)} + 진행 시간. 다음에 시작하는 단계부터 적용돼요.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {BALANCE_STAGES.map((stage, i) => (
+                <div key={stage.label} className="flex items-center gap-2">
+                  <Label htmlFor={`balance-stage-${i}`} className="w-20 shrink-0">
+                    {stage.label}
+                  </Label>
+                  <Input
+                    id={`balance-stage-${i}`}
+                    type="number"
+                    inputMode="numeric"
+                    min={BALANCE_STAGE_MIN_SEC}
+                    max={BALANCE_STAGE_MAX_SEC}
+                    step={5}
+                    className="w-24"
+                    value={stageInputs[i] ?? ""}
+                    onChange={(e) => setStageInputs((prev) => prev.map((v, j) => (j === i ? e.target.value : v)))}
+                  />
+                  <span className="text-sm text-muted-foreground">초</span>
+                </div>
+              ))}
+              <div className="flex items-center gap-2 pt-1">
+                <Button disabled={busy || !stageSecsChanged} onClick={() => void saveStageSecs()}>
+                  저장
+                </Button>
+                <span className="text-xs text-muted-foreground">
+                  {BALANCE_STAGE_MIN_SEC}~{BALANCE_STAGE_MAX_SEC}초
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
               <CardTitle>진행자 코드</CardTitle>
-              <CardDescription>발표 화면에서 ← → 키·버튼으로 넘길 때 처음 한 번 넣는 코드예요.</CardDescription>
+              <CardDescription>발표 화면에서 Space(다음 단계 시작) · +(30초 연장) · ← →(질문 이동) 키나 버튼을 쓸 때 처음 한 번 넣는 코드예요.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
               <div className="flex gap-2">

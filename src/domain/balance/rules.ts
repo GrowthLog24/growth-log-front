@@ -12,8 +12,14 @@ import {
 /** 선택지 */
 export type BalanceChoice = "A" | "B";
 
+/** 질문 이동 동작 */
+export type BalanceMoveAction = "next" | "prev" | "reset";
+
+/** 타이머 동작: 다음 단계 시작 · 30초 연장 · 지금 단계 바로 끝내기 */
+export type BalanceTimerAction = "start" | "extend" | "stop";
+
 /** 진행자 동작 */
-export type BalanceHostAction = "next" | "prev" | "reset";
+export type BalanceHostAction = BalanceMoveAction | BalanceTimerAction;
 
 /** 투표 입력 (검증 끝난 값) */
 export interface BalanceVoteInput {
@@ -63,7 +69,30 @@ export function parseVoteInput(body: unknown): Parsed<BalanceVoteInput> {
  * @returns {boolean} 지원하는 동작이면 true
  */
 export function isHostAction(action: unknown): action is BalanceHostAction {
+  return isMoveAction(action) || action === "start" || action === "extend" || action === "stop";
+}
+
+/**
+ * 질문을 옮기는 동작인지 확인합니다. (옮기면 토론 단계가 시작 전으로 돌아갑니다)
+ *
+ * @param {unknown} action - 동작
+ * @returns {boolean} next·prev·reset이면 true
+ */
+export function isMoveAction(action: unknown): action is BalanceMoveAction {
   return action === "next" || action === "prev" || action === "reset";
+}
+
+/**
+ * 남은 시간을 "1:05"처럼 바꿉니다. (올림, 음수는 0:00)
+ *
+ * @param {number} ms - 남은 밀리초
+ * @returns {string} 분:초
+ */
+export function formatCountdown(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const min = Math.floor(total / 60);
+  const sec = total % 60;
+  return `${min}:${String(sec).padStart(2, "0")}`;
 }
 
 /**
@@ -104,7 +133,7 @@ export function isValidHostCode(code: unknown, expected: string | undefined): bo
  * @param {number} count - 질문 개수 (1 이상)
  * @returns {number} 바뀐 질문 번호 (범위를 벗어나지 않음, reset은 0)
  */
-export function nextIndex(current: number, action: BalanceHostAction, count: number): number {
+export function nextIndex(current: number, action: BalanceMoveAction, count: number): number {
   const last = Math.max(count - 1, 0);
   if (action === "reset") return 0;
   if (action === "next") return Math.min(current + 1, last);

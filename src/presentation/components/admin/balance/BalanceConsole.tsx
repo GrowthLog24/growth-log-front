@@ -19,6 +19,8 @@ const POLL_MS = 2000;
  */
 export function BalanceConsole() {
   const [data, setData] = useState<BalanceAdminData | null>(null);
+  // 서버 시각 - 이 기기 시각. 타이머 남은 시간을 서버 기준으로 맞춥니다
+  const [clockOffset, setClockOffset] = useState(0);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const inFlight = useRef(false);
@@ -28,7 +30,9 @@ export function BalanceConsole() {
     inFlight.current = true;
     if (!silent) setLoading(true);
     try {
-      setData(await getBalanceAdminDataAction());
+      const next = await getBalanceAdminDataAction();
+      setData(next);
+      setClockOffset(next.serverNow - Date.now());
       setFailed(false);
     } catch (error) {
       console.error("[balance-admin] load", error);
@@ -90,7 +94,7 @@ export function BalanceConsole() {
             <TabsTrigger value="questions">질문 편집 ({data.questions.length})</TabsTrigger>
           </TabsList>
           <TabsContent value="progress">
-            <BalanceProgressSection data={data} onChanged={refresh} />
+            <BalanceProgressSection data={data} clockOffset={clockOffset} onChanged={refresh} />
           </TabsContent>
           <TabsContent value="questions">
             {/* 서버의 질문이 바뀌었을 때만 편집 칸을 새로 채웁니다 (2초 폴링으로 입력 중인 글이 지워지지 않게) */}
