@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_BALANCE_QUESTIONS } from "./questions";
 import {
   clampQuestionIndex,
+  formatCountdown,
+  isMoveAction,
   hasSameQuestionOrder,
   isHostAction,
   isValidHostCode,
@@ -57,7 +59,10 @@ describe("parseVoteInput", () => {
 });
 
 describe("isHostAction", () => {
-  it("next·prev·reset만 허용", () => {
+  it("이동·타이머 동작만 허용", () => {
+    expect(isHostAction("start")).toBe(true);
+    expect(isHostAction("extend")).toBe(true);
+    expect(isHostAction("stop")).toBe(true);
     expect(isHostAction("next")).toBe(true);
     expect(isHostAction("prev")).toBe(true);
     expect(isHostAction("reset")).toBe(true);
@@ -167,5 +172,22 @@ describe("percent", () => {
 
   it("합이 100이 되도록 반올림", () => {
     expect(percent({ A: 1, B: 2 })).toEqual({ a: 33, b: 67, total: 3 });
+  });
+});
+
+describe("isMoveAction", () => {
+  it("질문을 옮기는 동작만 true", () => {
+    expect(isMoveAction("next")).toBe(true);
+    expect(isMoveAction("reset")).toBe(true);
+    expect(isMoveAction("start")).toBe(false);
+  });
+});
+
+describe("formatCountdown", () => {
+  it("분:초, 올림, 음수는 0:00", () => {
+    expect(formatCountdown(65_000)).toBe("1:05");
+    expect(formatCountdown(59_001)).toBe("1:00");
+    expect(formatCountdown(0)).toBe("0:00");
+    expect(formatCountdown(-500)).toBe("0:00");
   });
 });

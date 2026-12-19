@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { percent } from "@/domain/balance/rules";
+import { formatCountdown, percent } from "@/domain/balance/rules";
+import { BALANCE_STAGES, isVotingOpen } from "@/domain/balance/stages";
 import styles from "./balance.module.css";
-import { useBalanceState } from "./useBalanceState";
+import { useBalanceState, useCountdown } from "./useBalanceState";
 
 type Choice = "A" | "B";
 
@@ -31,7 +32,8 @@ function readPicks(): Record<string, Choice> {
  * 참가자 폰 화면 (/balance) — 지금 질문에 A/B를 누르면 바로 반영되고, 다시 누르면 표를 옮깁니다.
  */
 export function BalanceVote() {
-  const { state, error, refresh } = useBalanceState(2000);
+  const { state, error, clockOffset, refresh } = useBalanceState(2000);
+  const { phase, remainingMs } = useCountdown(state?.stage ?? -1, state?.endsAt ?? null, clockOffset);
   const [picks, setPicks] = useState<Record<string, Choice>>({});
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -67,6 +69,17 @@ export function BalanceVote() {
   const key = `${state.round}_${state.index}`;
   const mine = picks[key];
   const { a, b, total } = percent(state.counts);
+  const open = isVotingOpen(phase);
+  const ended = phase === "finished";
+  const current = state.stage >= 0 ? BALANCE_STAGES[state.stage] : undefined;
+  const upcoming = BALANCE_STAGES[state.stage + 1];
+  const hint =
+    message ??
+    (ended
+      ? `토론 종료 · ${total}명 참여`
+      : mine
+          ? `${total}명 참여 중 · 다시 누르면 바꿀 수 있어요`
+          : "하나를 골라 주세요. 결과는 큰 화면에 바로 떠요");
 
   async function vote(choice: Choice) {
     if (sending || !state) return;
@@ -103,6 +116,13 @@ export function BalanceVote() {
         </span>
       </header>
 
+      <p className={`${styles.phoneTimer} ${ended ? styles.phoneTimerEnded : ""} ${phase === "running" && remainingMs <= 10_000 ? styles.phoneTimerUrgent : ""}`}>
+        {phase === "ready" && "토론 시작 전 · 미리 골라도 돼요"}
+        {phase === "running" && `${current?.label} ${formatCountdown(remainingMs)}`}
+        {phase === "between" && `${current?.label} 끝 · 다음 ${upcoming?.label}`}
+        {ended && "토론 종료 · 투표 마감"}
+      </p>
+
       <h1 className={styles.phoneTitle}>{question.title}</h1>
 
       <div className={styles.choices}>
@@ -113,22 +133,19 @@ export function BalanceVote() {
             <button
               key={c}
               type="button"
-              className={`${styles.choice} ${c === "A" ? styles.choiceA : styles.choiceB} ${mine === c ? styles.picked : ""} ${mine && mine !== c ? styles.dimmed : ""}`}
+              className={`${styles.choice} ${c === "A" ? styles.choiceA : styles.choiceB} ${mine === c ? styles.picked : ""} ${mine && mine !== c ? styles.dimmed : ""} ${open ? "" : styles.locked}`}
               onClick={() => void vote(c)}
-              disabled={sending}
+              disabled={sending || !open}
             >
               <span className={styles.choiceLetter}>{c}</span>
               <span className={styles.choiceLabel}>{label}</span>
-              {mine && <span className={styles.choicePct}>{pct}%</span>}
+              {(mine || ended) && <span className={styles.choicePct}>{pct}%</span>}
             </button>
           );
         })}
       </div>
 
-      <p className={styles.hint}>
-        {message ??
-          (mine ? `${total}명 참여 중 · 다시 누르면 바꿀 수 있어요` : "하나를 골라 주세요. 결과는 큰 화면에 바로 떠요")}
-      </p>
+      <p className={styles.hint}>{hint}</p>
     </main>
   );
 }

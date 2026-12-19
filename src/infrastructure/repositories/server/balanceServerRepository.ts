@@ -5,8 +5,16 @@ import { getAdminDb } from "@/infrastructure/firebase/admin";
 import { COLLECTIONS } from "@/infrastructure/firebase/collections";
 import { DEFAULT_BALANCE_QUESTIONS, type BalanceQuestion } from "@/domain/balance/questions";
 import {
+  applyStageAction,
+  balancePhase,
+  defaultStageSecs,
+  isVotingOpen,
+  parseStageSecs,
+} from "@/domain/balance/stages";
+import {
   clampQuestionIndex,
   hasSameQuestionOrder,
+  isMoveAction,
   nextIndex,
   parseBalanceQuestions,
   type BalanceHostAction,
@@ -19,6 +27,10 @@ interface BalanceProgress {
   index: number;
   round: number;
   accepting: boolean;
+  /** 마지막으로 시작한 토론 단계 (시작 전이면 -1) */
+  stage: number;
+  /** 그 단계가 끝나는 시각 (epoch ms). 시작 전이면 null */
+  endsAt: number | null;
 }
 
 /** 어드민 설정 (balanceGame/settings) */
@@ -27,10 +39,13 @@ interface BalanceStoredSettings {
   questions: BalanceQuestion[] | null;
   /** 어드민에서 정한 진행자 코드. 비어 있으면 환경변수 */
   hostCode: string;
+  /** 단계별 시간 (초) */
+  stageSecs: number[];
 }
 
 /** 어드민 화면 데이터 */
 export interface BalanceAdminSnapshot extends BalanceProgress {
+  stageSecs: number[];
   questions: BalanceQuestion[];
   /** 어드민에서 질문을 저장한 적이 있는지 */
   questionsSaved: boolean;
@@ -40,7 +55,10 @@ export interface BalanceAdminSnapshot extends BalanceProgress {
 }
 
 /** 투표 결과 */
-export type BalanceVoteResult = "saved" | "moved" | "closed";
+export type BalanceVoteResult = "saved" | "moved" | "closed" | "timeUp";
+
+/** 공개 상태 (응답 직전에 서버 시각을 붙임) */
+export type BalanceStateWithoutClock = Omit<BalancePublicState, "serverNow">;
 
 /** 질문 저장 결과. 순서·개수가 바뀌었는데 초기화를 허락하지 않았으면 needsReset */
 export type BalanceSaveQuestionsResult = "saved" | "needsReset";
@@ -57,6 +75,8 @@ function toProgress(data: DocumentData | undefined): BalanceProgress {
     round: typeof state.round === "number" ? state.round : 0,
     // 한 번도 끈 적이 없으면 받는 중
     accepting: state.accepting !== false,
+    stage: typeof state.stage === "number" && typeof state.endsAt === "number" ? state.stage : -1,
+    endsAt: typeof state.endsAt === "number" && typeof state.stage === "number" ? state.endsAt : null,
   };
 }
 
@@ -65,6 +85,10 @@ function toSettings(data: DocumentData | undefined): BalanceStoredSettings {
   return {
     questions: parsed?.ok ? parsed.value : null,
     hostCode: typeof data?.hostCode === "string" ? data.hostCode : "",
+    stageSecs: (() => {
+      const parsed = parseStageSecs(data?.stageSecs);
+      return parsed.ok ? parsed.value : defaultStageSecs();
+    })(),
   };
 }
 
@@ -75,15 +99,15 @@ function toCounts(data: DocumentData | undefined): BalanceCounts {
 /**
  * 송년회 밸런스게임 Repository — 서버 전용 (Firebase Admin SDK)
  *
- * - balanceGame/current : { index, round, accepting }
- * - balanceGame/settings : { questions, hostCode } (진행자 코드가 있어 공개 API로 내보내지 않음)
+ * - balanceGame/current : { index, round, accepting, stage, endsAt }
+ * - balanceGame/settings : { questions, hostCode, stageSecs } (진행자 코드가 있어 공개 API로 내보내지 않음)
  * - balanceGame/current/tallies/{round}_{index} : { A, B, round, index }
  * - balanceGame/current/votes/{round}_{index}_{voterId} : { choice }
  *
  * 참가자 이름은 받지 않고, 브라우저가 만든 난수 ID만 씁니다 (한 사람 한 표, 바꾸기 가능).
  */
 export class BalanceServerRepository {
-  private cache: { at: number; value: BalancePublicState } | null = null;
+  private cache: { at: number; value: BalanceStateWithoutClock } | null = null;
 
   private get stateRef() {
     return getAdminDb().collection(COLLECTIONS.BALANCE_GAME).doc(STATE_DOC_ID);
@@ -105,23 +129,27 @@ export class BalanceServerRepository {
    * 현재 질문과 표 수를 가져옵니다. 상태 문서가 없으면 첫 질문, 0판, 받는 중으로 봅니다.
    *
    * @param {boolean} fresh - true면 캐시를 건너뜁니다
-   * @returns {Promise<BalancePublicState>} 현재 상태
+   * @returns {Promise<BalanceStateWithoutClock>} 현재 상태 (서버 시각은 응답할 때 붙임)
    */
-  async getPublicState(fresh = false): Promise<BalancePublicState> {
+  async getPublicState(fresh = false): Promise<BalanceStateWithoutClock> {
     if (!fresh && this.cache && Date.now() - this.cache.at < CACHE_MS) return this.cache.value;
     const [stateSnap, settingsSnap] = await Promise.all([this.stateRef.get(), this.settingsRef.get()]);
     const progress = toProgress(stateSnap.data());
-    const questions = toSettings(settingsSnap.data()).questions ?? [...DEFAULT_BALANCE_QUESTIONS];
+    const settings = toSettings(settingsSnap.data());
+    const questions = settings.questions ?? [...DEFAULT_BALANCE_QUESTIONS];
     const index = clampQuestionIndex(progress.index, questions.length);
     const tally = await this.tallyRef(progress.round, index).get();
     const question = questions[index];
-    const value: BalancePublicState = {
+    const value: BalanceStateWithoutClock = {
       index,
       round: progress.round,
       count: questions.length,
       accepting: progress.accepting,
       question: question ? { title: question.title, a: question.a, b: question.b } : null,
       counts: toCounts(tally.data()),
+      stage: progress.stage,
+      endsAt: progress.endsAt,
+      stageSecs: settings.stageSecs,
     };
     this.cache = { at: Date.now(), value };
     return value;
@@ -140,7 +168,8 @@ export class BalanceServerRepository {
    * 투표를 저장합니다. 같은 사람이 다시 누르면 표를 옮깁니다.
    *
    * @param {BalanceVoteInput} input - 검증된 투표
-   * @returns {Promise<BalanceVoteResult>} saved: 저장, moved: 이미 다른 질문으로 넘어감, closed: 투표를 받지 않는 중
+   * @returns {Promise<BalanceVoteResult>} saved: 저장, moved: 이미 다른 질문으로 넘어감, closed: 투표를 받지 않는 중,
+   *   timeUp: 마지막 토론 단계까지 끝남
    */
   async vote(input: BalanceVoteInput): Promise<BalanceVoteResult> {
     const db = getAdminDb();
@@ -148,6 +177,7 @@ export class BalanceServerRepository {
       const progress = toProgress((await tx.get(this.stateRef)).data());
       if (!progress.accepting) return "closed";
       if (progress.index !== input.index) return "moved";
+      if (!isVotingOpen(balancePhase(progress, Date.now()))) return "timeUp";
 
       const { round, index } = progress;
       const voteRef = this.voteRef(round, index, input.voterId);
@@ -165,20 +195,31 @@ export class BalanceServerRepository {
   }
 
   /**
-   * 진행자 동작을 적용합니다. reset은 판 번호를 올리고 첫 질문으로 돌아갑니다(이전 표는 남지만 안 셉니다).
+   * 진행자 동작을 적용합니다.
+   *
+   * - next·prev: 질문을 옮기고 토론 단계를 시작 전으로 돌립니다
+   * - reset: 판 번호를 올리고 첫 질문, 토론 시작 전으로 돌아갑니다 (이전 표는 남지만 안 셉니다)
+   * - start·extend·stop: 다음 단계 시작 · 지금 단계 30초 연장 · 지금 단계 바로 끝내기
    *
    * @param {BalanceHostAction} action - 동작
-   * @returns {Promise<BalancePublicState>} 바뀐 상태
+   * @returns {Promise<BalanceStateWithoutClock>} 바뀐 상태
    */
-  async control(action: BalanceHostAction): Promise<BalancePublicState> {
+  async control(action: BalanceHostAction): Promise<BalanceStateWithoutClock> {
     const db = getAdminDb();
     await db.runTransaction(async (tx) => {
       const [stateSnap, settingsSnap] = await Promise.all([tx.get(this.stateRef), tx.get(this.settingsRef)]);
       const progress = toProgress(stateSnap.data());
-      const count = (toSettings(settingsSnap.data()).questions ?? DEFAULT_BALANCE_QUESTIONS).length;
-      const index = nextIndex(clampQuestionIndex(progress.index, count), action, count);
-      const round = action === "reset" ? progress.round + 1 : progress.round;
-      tx.set(this.stateRef, { index, round, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      const settings = toSettings(settingsSnap.data());
+      const updatedAt = FieldValue.serverTimestamp();
+      if (isMoveAction(action)) {
+        const count = (settings.questions ?? DEFAULT_BALANCE_QUESTIONS).length;
+        const index = nextIndex(clampQuestionIndex(progress.index, count), action, count);
+        const round = action === "reset" ? progress.round + 1 : progress.round;
+        tx.set(this.stateRef, { index, round, stage: -1, endsAt: null, updatedAt }, { merge: true });
+        return;
+      }
+      const next = applyStageAction(progress, action, Date.now(), settings.stageSecs);
+      if (next) tx.set(this.stateRef, { stage: next.stage, endsAt: next.endsAt, updatedAt }, { merge: true });
     });
     this.cache = null;
     return this.getPublicState(true);
@@ -219,7 +260,11 @@ export class BalanceServerRepository {
       );
       if (!sameOrder) {
         const progress = toProgress(stateSnap.data());
-        tx.set(this.stateRef, { index: 0, round: progress.round + 1, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+        tx.set(
+          this.stateRef,
+          { index: 0, round: progress.round + 1, stage: -1, endsAt: null, updatedAt: FieldValue.serverTimestamp() },
+          { merge: true },
+        );
       }
       return "saved";
     });
@@ -234,6 +279,16 @@ export class BalanceServerRepository {
    */
   async saveHostCode(hostCode: string): Promise<void> {
     await this.settingsRef.set({ hostCode, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  }
+
+  /**
+   * 단계별 시간을 저장합니다. 다음에 시작하는 단계부터 적용됩니다.
+   *
+   * @param {readonly number[]} stageSecs - 검증된 단계별 초
+   */
+  async saveStageSecs(stageSecs: readonly number[]): Promise<void> {
+    await this.settingsRef.set({ stageSecs: [...stageSecs], updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    this.cache = null;
   }
 
   /**
@@ -263,6 +318,7 @@ export class BalanceServerRepository {
       questions,
       questionsSaved: settings.questions !== null,
       hostCode: settings.hostCode,
+      stageSecs: settings.stageSecs,
       results,
     };
   }
