@@ -180,6 +180,38 @@ export function numberRetros<T extends ShuffledRetro>(retros: readonly T[]): Arr
   return result;
 }
 
+/** 트리 자리를 정할 회고 */
+export interface SlottedRetro {
+  id: string;
+  /** 처음 제출한 시각 (ISO). 다시 내도 바뀌지 않습니다 */
+  submittedAt: string | null;
+}
+
+/**
+ * 회고마다 트리 자리 번호(0부터)를 정합니다. 처음 제출한 순서대로 자리를 줍니다.
+ *
+ * 새 회고는 항상 뒤 자리에 붙으므로, 회고가 새로 들어와도 이미 달린 오너먼트는 움직이지 않습니다.
+ * 숨긴 회고도 넣어서 계산하면, 숨겼을 때 그 자리만 비고 다른 오너먼트는 그대로입니다.
+ * 제출 시각이 없으면 맨 뒤, 같으면 id 순서로 정합니다.
+ *
+ * @template T - 회고 타입
+ * @param {readonly T[]} retros - 저장된 회고 (숨긴 회고 포함)
+ * @returns {Map<string, number>} 회고 id → 자리 번호
+ */
+export function assignTreeSlots<T extends SlottedRetro>(retros: readonly T[]): Map<string, number> {
+  const time = (r: SlottedRetro) => (r.submittedAt ? Date.parse(r.submittedAt) : Number.POSITIVE_INFINITY);
+  const sorted = [...retros].sort((a, b) => {
+    const diff = time(a) - time(b);
+    if (diff !== 0 && !Number.isNaN(diff)) return diff;
+    return a.id.localeCompare(b.id);
+  });
+  const slots = new Map<string, number>();
+  for (let i = 0; i < sorted.length; i++) {
+    slots.set(sorted[i].id, i);
+  }
+  return slots;
+}
+
 /**
  * 제출 코드가 맞는지 확인합니다. 서버에 코드가 설정되지 않았으면 제출을 받지 않습니다.
  *

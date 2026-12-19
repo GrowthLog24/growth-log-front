@@ -41,6 +41,7 @@ export function demoRetros(): TreeRetro[] {
     result.push({
       id: `demo${i + 1}`,
       no: i + 1,
+      slot: i,
       ornament: i % 3 === 0 ? null : ORNAMENT_KINDS[i % ORNAMENT_KINDS.length],
       keywords: [0, 1, 2].map((k) => DEMO_KEYWORDS[(i * 3 + k * 7) % DEMO_KEYWORDS.length]),
     });

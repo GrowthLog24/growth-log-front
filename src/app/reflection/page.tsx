@@ -23,7 +23,7 @@ export default async function RetroTreePage() {
   let loadError: string | undefined;
   try {
     const stored = await retroServerRepository.getAll();
-    retros = numberRetros(stored).map(({ id, no, ornament, keywords }) => ({ id, no, ornament, keywords }));
+    retros = numberRetros(stored).map(({ id, no, slot, ornament, keywords }) => ({ id, no, slot, ornament, keywords }));
   } catch (error) {
     console.error("Failed to load retros:", error);
     loadError = "회고를 불러오지 못했어요. 새로고침해 주세요.";
