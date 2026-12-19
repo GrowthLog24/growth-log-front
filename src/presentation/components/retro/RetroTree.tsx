@@ -16,6 +16,8 @@ import styles from "./retroTree.module.css";
 export interface TreeRetro {
   id: string;
   no: number;
+  /** 트리 자리 번호 (처음 제출한 순서). 새 회고가 들어와도 바뀌지 않습니다 */
+  slot: number;
   ornament: OrnamentKind | null;
   /** 올해의 키워드 3개 */
   keywords: readonly string[];
@@ -77,17 +79,21 @@ export function RetroTree({ retros, loadError, status }: RetroTreeProps) {
 
   const bulbs = useMemo(makeBulbs, []);
   const ornaments = useMemo(() => {
-    const pts = layoutOrnaments(retros.length);
-    return retros.map((retro, i) => {
-      const kind = retro.ornament ?? defaultOrnamentKind(i);
-      const base = ornamentBaseColor(i);
+    // 자리·기본 모양·색은 번호(무작위)가 아니라 자리 번호(제출 순서)로 정해서, 새 회고가 들어와도 그대로입니다
+    let slotCount = 0;
+    for (const retro of retros) slotCount = Math.max(slotCount, retro.slot + 1);
+    const pts = layoutOrnaments(slotCount);
+    return retros.map((retro) => {
+      const { slot } = retro;
+      const kind = retro.ornament ?? defaultOrnamentKind(slot);
+      const base = ornamentBaseColor(slot);
       return {
         retro,
         kind,
         base,
         display: ornamentDisplayColor(kind, base),
-        point: pts[i] ?? { x: 400, y: 600 },
-        delay: `-${((i * 0.37) % 2.4).toFixed(2)}s`,
+        point: pts[slot] ?? { x: 400, y: 600 },
+        delay: `-${((slot * 0.37) % 2.4).toFixed(2)}s`,
       };
     });
   }, [retros]);

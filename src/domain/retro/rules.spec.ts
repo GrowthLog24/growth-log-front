@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes, isValidSubmitCode, numberRetros, parseRetroInput, retroHtmlHeaders, retroNameKey, splitIntoChunks, utf8ByteLength } from "./rules";
+import { assignTreeSlots, formatBytes, isValidSubmitCode, numberRetros, parseRetroInput, retroHtmlHeaders, retroNameKey, splitIntoChunks, utf8ByteLength } from "./rules";
 import { RETRO_HTML_MAX_BYTES, RETRO_KEYWORD_MAX_LENGTH, RETRO_NAME_MAX_LENGTH } from "./questions";
 import { defaultOrnamentKind, isOrnamentKind } from "./ornaments";
 
@@ -148,5 +148,36 @@ describe("retroHtmlHeaders", () => {
 describe("ornaments", () => {
   it("기본 모양은 항상 목록 안의 값", () => {
     for (let i = 0; i < 50; i++) expect(isOrnamentKind(defaultOrnamentKind(i))).toBe(true);
+  });
+});
+
+describe("assignTreeSlots", () => {
+  it("처음 제출한 순서대로 자리를 줌", () => {
+    const slots = assignTreeSlots([
+      { id: "b", submittedAt: "2026-12-18T02:00:00.000Z" },
+      { id: "a", submittedAt: "2026-12-18T01:00:00.000Z" },
+      { id: "c", submittedAt: "2026-12-18T03:00:00.000Z" },
+    ]);
+    expect([slots.get("a"), slots.get("b"), slots.get("c")]).toEqual([0, 1, 2]);
+  });
+
+  it("새 회고가 들어와도 기존 자리는 그대로", () => {
+    const before = [
+      { id: "a", submittedAt: "2026-12-18T01:00:00.000Z" },
+      { id: "b", submittedAt: "2026-12-18T02:00:00.000Z" },
+    ];
+    const after = assignTreeSlots([...before, { id: "0new", submittedAt: "2026-12-19T09:00:00.000Z" }]);
+    expect(after.get("a")).toBe(0);
+    expect(after.get("b")).toBe(1);
+    expect(after.get("0new")).toBe(2);
+  });
+
+  it("제출 시각이 없으면 맨 뒤, 같으면 id 순서", () => {
+    const slots = assignTreeSlots([
+      { id: "z", submittedAt: null },
+      { id: "y", submittedAt: "2026-12-18T01:00:00.000Z" },
+      { id: "x", submittedAt: "2026-12-18T01:00:00.000Z" },
+    ]);
+    expect([slots.get("x"), slots.get("y"), slots.get("z")]).toEqual([0, 1, 2]);
   });
 });

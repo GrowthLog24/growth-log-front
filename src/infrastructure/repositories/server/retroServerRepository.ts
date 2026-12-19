@@ -6,19 +6,25 @@ import { getAdminDb } from "@/infrastructure/firebase/admin";
 import { COLLECTIONS } from "@/infrastructure/firebase/collections";
 import { isOrnamentKind, type OrnamentKind } from "@/domain/retro/ornaments";
 import { RETRO_HTML_CHUNK_CHARS } from "@/domain/retro/questions";
-import { retroNameKey, splitIntoChunks, utf8ByteLength, type RetroInput } from "@/domain/retro/rules";
+import { assignTreeSlots, retroNameKey, splitIntoChunks, utf8ByteLength, type RetroInput } from "@/domain/retro/rules";
 import { toRetroSettings, type RetroSettings } from "@/domain/retro/admin";
 
-/** 트리에 쓰는 회고 정보 (HTML 본문·이름 제외) */
-export interface StoredRetro {
+/** 회고 공통 정보 (HTML 본문·이름 제외) */
+interface RetroBase {
   id: string;
   shuffleKey: number;
   keywords: string[];
   ornament: OrnamentKind | null;
 }
 
+/** 트리에 쓰는 회고 정보 */
+export interface StoredRetro extends RetroBase {
+  /** 트리 자리 번호 (처음 제출한 순서, 0부터). 숨긴 회고 자리는 비워 둡니다 */
+  slot: number;
+}
+
 /** 어드민 목록에 쓰는 회고 정보 (HTML 본문 제외, 이름 포함) */
-export interface AdminRetro extends StoredRetro {
+export interface AdminRetro extends RetroBase {
   name: string;
   hidden: boolean;
   /** HTML 크기 (바이트) */
@@ -111,10 +117,18 @@ export class RetroServerRepository {
    */
   async getAll(): Promise<StoredRetro[]> {
     const all = await this.listForAdmin();
+    // 숨긴 회고까지 넣어 자리를 정해야, 숨기거나 다시 보여도 다른 오너먼트 자리가 그대로입니다
+    const slots = assignTreeSlots(all);
     const result: StoredRetro[] = [];
     for (const retro of all) {
       if (retro.hidden) continue;
-      result.push({ id: retro.id, shuffleKey: retro.shuffleKey, keywords: retro.keywords, ornament: retro.ornament });
+      result.push({
+        id: retro.id,
+        shuffleKey: retro.shuffleKey,
+        keywords: retro.keywords,
+        ornament: retro.ornament,
+        slot: slots.get(retro.id) ?? 0,
+      });
     }
     return result;
   }
