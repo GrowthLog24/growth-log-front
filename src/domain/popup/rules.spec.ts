@@ -79,6 +79,8 @@ describe("isAllowedPopupLink", () => {
     expect(isAllowedPopupLink("https://forms.gle/abc")).toBe(true);
     expect(isAllowedPopupLink("http://example.com")).toBe(true);
     expect(isAllowedPopupLink("//evil.com")).toBe(false);
+    expect(isAllowedPopupLink("/\\evil.com")).toBe(false);
+    expect(isAllowedPopupLink("/\\/evil.com")).toBe(false);
     expect(isAllowedPopupLink("javascript:alert(1)")).toBe(false);
     expect(isAllowedPopupLink("recruit")).toBe(false);
   });
