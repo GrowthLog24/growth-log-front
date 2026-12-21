@@ -10,7 +10,7 @@ import type { UserRole } from "@/domain/entities";
  * - operations: 정기모임·출결, 행사 타임테이블, 해커톤
  * - members: 멤버 관리, 모집·사전등록
  * - promotion: 홍보물 QR
- * - siteSettings: CTA 버튼, 사이트 정보
+ * - siteSettings: CTA 버튼, 홈 팝업, 사이트 정보
  * - accounts: 관리자 계정 관리 (admin 전용)
  */
 export type AdminPermissionGroup =
