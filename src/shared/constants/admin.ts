@@ -24,6 +24,7 @@ import {
   PartyPopper,
   TreePine,
   Scale,
+  PanelTop,
   type LucideIcon,
 } from "lucide-react";
 import type { UserRole } from "@/domain/entities";
@@ -141,6 +142,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     icon: Settings,
     items: [
       { title: "CTA 버튼 설정", href: "/admin/cta", icon: MousePointerClick },
+      { title: "홈 팝업 설정", href: "/admin/popup", icon: PanelTop },
       { title: "사이트 정보 설정", href: "/admin/settings", icon: Settings },
       { title: "관리자 계정", href: "/admin/accounts", icon: ShieldCheck, roles: ["admin"] },
     ],
@@ -173,6 +175,7 @@ export const ADMIN_PAGE_TITLES: Record<string, string> = {
   "/admin/promotion-qr": "홍보물 QR 발급",
   "/admin/promotion-materials": "홍보물 제작",
   "/admin/cta": "CTA 버튼 설정",
+  "/admin/popup": "홈 팝업 설정",
   "/admin/settings": "사이트 정보 설정",
   "/admin/accounts": "관리자 계정",
 };
