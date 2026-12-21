@@ -63,7 +63,8 @@ function readString(value: unknown): string | null {
 /**
  * 버튼 링크가 허용된 형식인지 확인합니다.
  *
- * 사이트 안 경로(`/`로 시작, `//`는 제외)와 http(s) 주소만 허용합니다.
+ * 사이트 안 경로(`/`로 시작)와 http(s) 주소만 허용합니다.
+ * 브라우저가 외부 주소로 해석하는 `//`와 역슬래시(`/\evil.com`)가 든 경로는 막습니다.
  *
  * @param {string} link - 검사할 링크
  * @returns {boolean} 허용되면 true
@@ -75,7 +76,7 @@ function readString(value: unknown): string | null {
  */
 export function isAllowedPopupLink(link: string): boolean {
   if (link.startsWith("/")) {
-    return !link.startsWith("//");
+    return !link.startsWith("//") && !link.includes("\\");
   }
   try {
     const url = new URL(link);
