@@ -117,6 +117,9 @@ export const DOCUMENT_IDS = {
   /** siteConfig 메인 문서 */
   SITE_CONFIG_MAIN: "main",
 
+  /** siteConfig 홈 팝업 문서 (공개 읽기 — siteConfig 규칙을 그대로 따름) */
+  SITE_CONFIG_HOME_POPUP: "homePopup",
+
   /** stats 메인 문서 */
   STATS_MAIN: "main",
 

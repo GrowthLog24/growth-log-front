@@ -1,6 +1,11 @@
 import type { SiteConfig } from "@/domain/entities";
 import { toActionPayload } from "@/infrastructure/firebase/actionPayload";
-import { updateSiteConfigAction } from "@/app/admin/_actions/siteSettings";
+import {
+  updateHomePopupAction,
+  updateSiteConfigAction,
+  type UpdateHomePopupResult,
+} from "@/app/admin/_actions/siteSettings";
+import type { HomePopupInput } from "@/domain/popup/rules";
 
 /**
  * 사이트 정보 설정 관리자 Repository
@@ -13,6 +18,13 @@ export class SiteConfigAdminRepository {
    */
   async updateSiteConfig(data: Omit<SiteConfig, "updatedAt">): Promise<void> {
     await updateSiteConfigAction(toActionPayload(data) as Record<string, unknown>);
+  }
+
+  /**
+   * 홈 팝업 저장 (검증 실패 시 { ok: false, error } 반환)
+   */
+  async updateHomePopup(data: HomePopupInput): Promise<UpdateHomePopupResult> {
+    return updateHomePopupAction(data);
   }
 }
 

@@ -10,12 +10,14 @@ import type {
   PreRegistration,
   User,
 } from "@/domain/entities";
+import type { HomePopupInput } from "@/domain/popup/rules";
 
 /**
  * 사이트 정보 설정 Repository 인터페이스
  */
 export interface ISiteConfigRepository {
   getSiteConfig(): Promise<SiteConfig | null>;
+  getHomePopup(): Promise<HomePopupInput | null>;
 }
 
 /**
