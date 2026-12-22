@@ -103,6 +103,8 @@ function parseBoards(input) {
       submittedAt: "",
       found: null,
       matches: [],
+      posts: [],
+      views: null,
       checkedAt: "",
       recorded: false,
       tabId: null,
@@ -165,12 +167,13 @@ function boardLogger(board) {
 }
 
 /**
- * 등록 직후 화면에서 방금 올린 글의 주소를 찾습니다.
+ * 등록 직후 화면에서 방금 올린 글의 주소와 조회수를 찾습니다.
  * 방송대는 등록하면 안내 페이지(/message/message.do?location=목록주소)로 보내므로, 목록으로 가서 제목이 같은 글 중 번호가 가장 큰 것을 고릅니다.
+ * 지역대학은 그 목록에 전국 글이 섞여 있으므로, 처음부터 해당 지역 게시판 주소를 엽니다.
  */
 async function resolvePostUrl(tabId, board, title, log) {
   const runner = createKnouRunner(log);
-  const findPost = (id) => runner.runStepWithReload(id, "findPost", { title, baselineNo: board.baselineNo ?? 0 });
+  const findPost = (id) => runner.runStepWithReload(id, "findPost", { title, baselineNo: board.baselineNo ?? 0, regionName: board.regionName });
   const goTo = async (url, why) => {
     log(`  · ${why}`);
     await chrome.tabs.update(tabId, { url });
@@ -180,10 +183,11 @@ async function resolvePostUrl(tabId, board, title, log) {
 
   await sleep(1500);
   const current = new URL((await chrome.tabs.get(tabId)).url);
-  if (/\/artclView\.do$/.test(current.pathname)) return current.href;
+  if (/\/artclView\.do$/.test(current.pathname)) return { postUrl: current.href, views: null };
   // 등록 안내 페이지(/message/message.do?location=목록주소)면 목록으로 갑니다.
   const location = current.pathname.endsWith("/message/message.do") ? current.searchParams.get("location") : null;
-  if (location) await goTo(new URL(location, current.origin).href, "등록 안내 페이지 → 게시판 목록으로 이동");
+  if (board.regionName) await goTo(board.boardUrl, "해당 지역 게시판 목록으로 이동");
+  else if (location) await goTo(new URL(location, current.origin).href, "등록 안내 페이지 → 게시판 목록으로 이동");
 
   let found = await findPost(tabId);
   // 지금 화면에서 못 찾으면(안내 화면이 다른 모양 등) 게시판 목록을 직접 열어 한 번 더 찾습니다.
@@ -191,17 +195,18 @@ async function resolvePostUrl(tabId, board, title, log) {
     await goTo(board.boardUrl, "게시판 목록을 다시 열어 글 주소 찾기");
     found = await findPost(tabId);
   }
-  return found.ok && isKnouUrl(found.postUrl) ? found.postUrl : "";
+  return found.ok && isKnouUrl(found.postUrl) ? { postUrl: found.postUrl, views: found.views ?? null } : { postUrl: "", views: null };
 }
 
-async function markSubmitted(board, tabId, title, knownUrl = "") {
+async function markSubmitted(board, tabId, title, known = {}) {
   const log = boardLogger(board);
   updateBoard(board, { status: "working", message: "등록 확인, 게시글 주소 찾는 중" });
   await persist();
-  let postUrl = isKnouUrl(knownUrl) ? knownUrl : "";
+  let postUrl = isKnouUrl(known.postUrl) ? known.postUrl : "";
+  let views = postUrl ? (known.views ?? null) : null;
   if (!postUrl) {
     try {
-      postUrl = await resolvePostUrl(tabId, board, title, log);
+      ({ postUrl, views } = await resolvePostUrl(tabId, board, title, log));
     } catch (error) {
       log(`❌ 주소 찾기 오류: ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -210,6 +215,7 @@ async function markSubmitted(board, tabId, title, knownUrl = "") {
     status: "submitted",
     submittedAt: new Date().toISOString(),
     postUrl,
+    views,
     message: postUrl ? "등록 완료" : "등록은 됐지만 목록에서 글 주소를 찾지 못했습니다. 기록에서 링크를 직접 넣어 주세요.",
   });
   await persist();
@@ -223,8 +229,14 @@ async function processCheck(board) {
   const tab = await chrome.tabs.create({ url: board.boardUrl, active: false });
   try {
     await waitForTabComplete(tab.id, 30000);
-    const scanned = await runner.runStepWithReload(tab.id, "scanFirstPage", {});
+    const scanned = await runner.runStepWithReload(tab.id, "scanFirstPage", { regionName: board.regionName });
     if (!scanned.ok) return { status: "failed", message: scanned.message, code: scanned.code };
+    // 조회수를 못 읽어도 1페이지 확인 결과는 남깁니다.
+    const searched = await runner.runStepWithReload(tab.id, "searchPosts", { regionName: board.regionName }).catch((error) => {
+      log(`  · 조회수 읽기 오류: ${error instanceof Error ? error.message : String(error)}`);
+      return null;
+    });
+    updateBoard(board, { posts: searched?.ok ? searched.posts : [] });
     updateBoard(board, { found: scanned.found, matches: scanned.matches ?? [], checkedAt: new Date().toISOString() });
     const first = scanned.matches?.[0]?.title;
     return {
@@ -247,7 +259,7 @@ async function processBoard(job, board) {
   updateBoard(board, { tabId: tab.id, message: "게시판 여는 중" });
   await waitForTabComplete(tab.id, 30000);
 
-  const inspected = await runner.runStep(tab.id, "inspect");
+  const inspected = await runner.runStepWithReload(tab.id, "inspect", { regionName: board.regionName });
   if (inspected.code === "LOGIN_REQUIRED") return fail("방송대 로그인이 필요합니다.", "LOGIN_REQUIRED");
   if (!inspected.ok) return fail(inspected.message, inspected.code);
   // 등록 뒤 목록에서 "새로 생긴 같은 제목 글"을 가려낼 기준 번호
@@ -398,11 +410,11 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
     try {
       const runner = createKnouRunner(boardLogger(found.board));
       const detected = await runner
-        .runStepWithReload(tabId, "detectSubmitted", { title: found.job.title, baselineNo: found.board.baselineNo ?? 0 })
+        .runStepWithReload(tabId, "detectSubmitted", { title: found.job.title, baselineNo: found.board.baselineNo ?? 0, regionName: found.board.regionName })
         .catch(() => null);
       if (!detected?.done || found.board.status !== "filled") return;
       boardLogger(found.board)("▶ 방송대 탭에서 등록을 감지했습니다.");
-      await markSubmitted(found.board, tabId, found.job.title, detected.postUrl);
+      await markSubmitted(found.board, tabId, found.job.title, detected);
     } finally {
       detecting.delete(tabId);
     }

@@ -40,9 +40,9 @@ export default function AdminPromotionPostsPage() {
       try {
         await extension.start({
           kind: "check",
-          boards: boards.map((board) => ({ boardId: board.id, name: board.name, boardUrl: board.boardUrl, regionName: "" })),
+          boards: boards.map((board) => ({ boardId: board.id, name: board.name, boardUrl: board.boardUrl, regionName: board.type === "지역대학" ? board.name : "" })),
         });
-        toast.info(`${boards.length}곳의 1페이지를 확인합니다. 결과는 게시글 작성 카드 아래 진행 목록에 나옵니다.`);
+        toast.info(`${boards.length}곳의 1페이지와 조회수를 확인합니다. 결과는 게시글 작성 카드 아래 진행 목록에 나옵니다.`);
       } catch (reason) {
         toast.error(reason instanceof Error ? reason.message : "1페이지 확인을 시작하지 못했습니다.");
       }

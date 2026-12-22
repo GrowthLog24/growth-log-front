@@ -116,7 +116,7 @@ const selectClass = "h-9 w-full rounded-md border bg-transparent px-2 text-sm";
 
 /**
  * 방송대 홍보 게시판 추가·수정 다이얼로그.
- * 게시판 정보와, 선택한 홍보 묶음의 차수별 게시 기록(날짜·제목·링크·소계)을 직접 고칠 수 있습니다.
+ * 게시판 정보와, 선택한 홍보 묶음의 차수별 게시 기록(날짜·제목·링크·조회수)을 직접 고칠 수 있습니다.
  * 열 때마다 새 상태로 시작하도록 부모에서 `key`를 게시판 ID로 지정해 주세요.
  */
 export function BoardEditDialog({ board, campaign, open, onOpenChange, onChanged }: BoardEditDialogProps) {
@@ -253,7 +253,6 @@ export function BoardEditDialog({ board, campaign, open, onOpenChange, onChanged
             <div className="sm:col-span-3">{textField("boardUrl", "게시판 링크", "https://...knou.ac.kr/...")}</div>
             <div className="sm:col-span-3">{textField("homepageUrl", "대표 홈페이지", "https://...knou.ac.kr/")}</div>
             {textField("lastChecked", "확인일", "", "date")}
-            {textField("totalPosts", "총계", "", "number")}
             {textField("note", "비고")}
           </div>
 
@@ -289,7 +288,7 @@ export function BoardEditDialog({ board, campaign, open, onOpenChange, onChanged
                       <Input type="date" aria-label={`${row.round}차 게시일`} value={row.postedAt} onChange={(event) => updatePosting(index, "postedAt", event.target.value)} />
                       <Input aria-label={`${row.round}차 제목`} placeholder="게시글 제목" value={row.title} onChange={(event) => updatePosting(index, "title", event.target.value)} />
                       <Input aria-label={`${row.round}차 링크`} placeholder="게시글 링크" value={row.postUrl} onChange={(event) => updatePosting(index, "postUrl", event.target.value)} />
-                      <Input type="number" min={0} aria-label={`${row.round}차 소계`} placeholder="소계" value={row.count} onChange={(event) => updatePosting(index, "count", event.target.value)} />
+                      <Input type="number" min={0} aria-label={`${row.round}차 조회수`} placeholder="조회수" value={row.count} onChange={(event) => updatePosting(index, "count", event.target.value)} />
                       <div className="flex gap-1">
                         <Button size="sm" disabled={busy !== null} onClick={() => void savePosting(index)}>
                           {busy === `posting-${row.round}` && <Loader2 className="h-4 w-4 animate-spin" />}

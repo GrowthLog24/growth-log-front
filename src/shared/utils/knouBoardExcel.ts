@@ -16,13 +16,13 @@ const FIXED_COLUMNS = [
   "게시판 링크",
   "확인일",
   "비고",
-  "총계",
+  "총 조회수",
 ] as const;
 
 type Cell = string | number | null;
 
 /**
- * 게시판 스냅샷을 엑셀 행(헤더 포함)으로 바꿉니다. 회차마다 `N차 게시 / 제목 / 링크 / 소계` 4칸이 붙습니다.
+ * 게시판 스냅샷을 엑셀 행(헤더 포함)으로 바꿉니다. 회차마다 `N차 게시 / 제목 / 링크 / 조회수` 4칸이 붙습니다.
  *
  * @param {PromotionBoardSnapshot} snapshot - 게시판 스냅샷
  * @returns {Cell[][]} 첫 행이 헤더인 2차원 배열
@@ -30,7 +30,7 @@ type Cell = string | number | null;
 export function knouBoardRows(snapshot: PromotionBoardSnapshot): Cell[][] {
   const header: Cell[] = [...FIXED_COLUMNS];
   for (const round of snapshot.postRounds) {
-    header.push(`${round}차 게시`, `${round}차 게시 제목`, `${round}차 링크`, `${round}차 소계`);
+    header.push(`${round}차 게시`, `${round}차 게시 제목`, `${round}차 링크`, `${round}차 조회수`);
   }
 
   const rows: Cell[][] = [header];

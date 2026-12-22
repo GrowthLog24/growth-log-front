@@ -5,10 +5,13 @@ import {
   campaignDocId,
   campaignLabel,
   isKnouUrl,
+  knouArticleNo,
   parseCampaignInput,
+  parseListedPosts,
   parseBoardInput,
   parsePostingInput,
   postingDocId,
+  reconcilePostings,
   sortCampaigns,
   splitBoardsForStorage,
   type KnouCampaign,
@@ -164,7 +167,9 @@ describe("buildBoardSnapshot", () => {
     const snapshot = buildBoardSnapshot(boards, postings, "t");
 
     expect(snapshot.postRounds).toEqual([1, 3]);
-    expect(snapshot.boards[0]).toEqual(original[0]);
+    // 총 조회수는 차수별 조회수의 합
+    expect(snapshot.boards[0]).toEqual({ ...original[0], totalPosts: 3 });
+    expect(snapshot.boards[1].totalPosts).toBeNull();
     expect(snapshot.boards[1].postings).toEqual([
       { round: 1, postedAt: "", title: "", postUrl: "", count: null },
       { round: 3, postedAt: "", title: "", postUrl: "", count: null },
@@ -345,6 +350,54 @@ describe("parsePostingInput", () => {
   });
 
   it("음수 소계는 에러", () => {
-    expect(() => parsePostingInput({ ...valid, count: -1 })).toThrow("소계");
+    expect(() => parsePostingInput({ ...valid, count: -1 })).toThrow("조회수");
+  });
+});
+
+describe("조회수·링크 맞추기", () => {
+  const url = (number: number) => `https://wbusan.knou.ac.kr/bbs/regional/2359/${number}/artclView.do`;
+  const post = (number: number, date: string, views: number) => ({ number, href: url(number), date, views });
+  const posting = (round: number, postedAt: string, postUrl: string, count: number | null = null) => ({
+    id: `r${round}`,
+    data: { boardId: "regional-2", campaignId: CAMPAIGN, round, postedAt, title: "", postUrl, count },
+  });
+
+  it("글 번호는 경로형·enc형 모두 읽음", () => {
+    const enc = btoa(encodeURIComponent("fnct1|@@|/bbs/regional/2359/806383/artclView.do?page=1"));
+    expect(knouArticleNo(url(806383))).toBe(806383);
+    expect(knouArticleNo(`https://wbusan.knou.ac.kr/regional/2372/subview.do?enc=${enc}`)).toBe(806383);
+    expect(knouArticleNo("")).toBeNull();
+  });
+
+  it("맞는 링크는 조회수만, 다른 지역 글 링크는 같은 날 글로 바꿈", () => {
+    const result = reconcilePostings(
+      [posting(1, "2026-07-22", url(806383), 59), posting(6, "2026-08-29", url(811116))],
+      [post(811107, "2026-08-28", 348), post(806383, "2026-07-22", 158)],
+    );
+    expect(result).toEqual([
+      { id: "r1", data: { count: 158 } },
+      { id: "r6", data: { postUrl: url(811107), count: 348 } },
+    ]);
+  });
+
+  it("두 차수가 같은 링크면 게시일이 다른 쪽만 바꿈", () => {
+    const result = reconcilePostings(
+      [posting(1, "2026-07-22", url(1), 197), posting(2, "2026-07-27", url(1), 197)],
+      [post(1, "2026-07-22", 197), post(2, "2026-07-27", 80)],
+    );
+    expect(result).toEqual([{ id: "r2", data: { postUrl: url(2), count: 80 } }]);
+  });
+
+  it("후보가 없거나 여럿이면 건드리지 않음", () => {
+    const wrong = [posting(6, "2026-08-28", url(9))];
+    expect(reconcilePostings(wrong, [post(1, "2026-07-22", 1)])).toEqual([]);
+    expect(reconcilePostings(wrong, [post(1, "2026-08-28", 1), post(2, "2026-08-28", 2)])).toEqual([]);
+  });
+
+  it("글 목록 검증", () => {
+    expect(parseListedPosts([post(1, "2026-07-22", 3)])).toEqual([post(1, "2026-07-22", 3)]);
+    expect(() => parseListedPosts([{ ...post(1, "2026-07-22", 3), number: 2 }])).toThrow("번호");
+    expect(() => parseListedPosts([{ ...post(1, "2026-07-22", 3), href: "https://example.com/1/artclView.do" }])).toThrow("방송대");
+    expect(() => parseListedPosts("x")).toThrow();
   });
 });

@@ -41,8 +41,8 @@ describe("knouBoardRows", () => {
     });
 
     expect(rows[0].slice(-8)).toEqual([
-      "1차 게시", "1차 게시 제목", "1차 링크", "1차 소계",
-      "2차 게시", "2차 게시 제목", "2차 링크", "2차 소계",
+      "1차 게시", "1차 게시 제목", "1차 링크", "1차 조회수",
+      "2차 게시", "2차 게시 제목", "2차 링크", "2차 조회수",
     ]);
     expect(rows[1][0]).toBe(1);
     expect(rows[1].slice(-8)).toEqual(["2026-07-22", "홍보", "https://korean.knou.ac.kr/a", 3, "", "", "", null]);

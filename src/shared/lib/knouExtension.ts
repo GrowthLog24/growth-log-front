@@ -7,6 +7,7 @@
  */
 
 import type { PromotionBoard } from "@/domain/entities";
+import type { KnouListedPost } from "@/domain/knouPromotion/records";
 
 /** `extensions/knou-publisher/manifest.json`의 `key`로 정해지는 확장 ID */
 export const KNOU_EXTENSION_ID = process.env.NEXT_PUBLIC_KNOU_EXTENSION_ID || "ngnjgokelocjpmdodmdbolofommndalp";
@@ -39,6 +40,10 @@ export interface KnouBoardJobItem {
   found?: boolean | null;
   /** 1페이지 확인 작업: 찾은 그로스로그 글 (최대 5개) */
   matches?: { title: string; href: string }[];
+  /** 1페이지 확인 작업: 제목 검색으로 찾은 그로스로그 글 (조회수·링크 맞추기에 씀) */
+  posts?: KnouListedPost[];
+  /** 게시 작업: 등록 직후 목록에 표시된 조회수 */
+  views?: number | null;
   /** 1페이지 확인 시각 (ISO 문자열) */
   checkedAt?: string;
   /** 어드민이 Firestore에 기록했는지 */

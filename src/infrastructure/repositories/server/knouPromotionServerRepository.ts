@@ -9,12 +9,14 @@ import {
   campaignDocId,
   campaignLabel,
   postingDocId,
+  reconcilePostings,
   sortCampaigns,
   type KnouBoardDoc,
   type KnouBoardInput,
   type KnouBoardView,
   type KnouCampaign,
   type KnouCampaignDoc,
+  type KnouListedPost,
   type KnouPostingDoc,
   type WithId,
 } from "@/domain/knouPromotion/records";
@@ -141,6 +143,31 @@ export class KnouPromotionServerRepository {
       .collection(COLLECTIONS.KNOU_BOARDS)
       .doc(assertDocumentId(id))
       .update({ firstPageStatus, lastChecked, updatedAt: FieldValue.serverTimestamp() });
+  }
+
+  /**
+   * 방송대 목록에서 읽은 글로 게시 기록의 조회수와 링크를 맞춥니다 (모든 홍보 묶음 대상).
+   *
+   * @param {string} id - 게시판 ID
+   * @param {readonly KnouListedPost[]} posts - 그 게시판의 그로스로그 글
+   */
+  async syncPostings(id: string, posts: readonly KnouListedPost[]): Promise<void> {
+    const snapshot = await this.db
+      .collection(COLLECTIONS.KNOU_POSTINGS)
+      .where("boardId", "==", assertDocumentId(id))
+      .get();
+    const postings = snapshot.docs.map((doc) => ({ id: doc.id, data: withoutTimestamps<KnouPostingDoc>(doc.data()) }));
+    const changes = reconcilePostings(postings, posts);
+    if (changes.length === 0) return;
+
+    const batch = this.db.batch();
+    for (const { id: postingId, data } of changes) {
+      batch.update(this.db.collection(COLLECTIONS.KNOU_POSTINGS).doc(postingId), {
+        ...data,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    }
+    await batch.commit();
   }
 
   /**

@@ -70,7 +70,7 @@ export interface KnouBoardDoc {
   /** 확인일 (YYYY-MM-DD 또는 빈 문자열) */
   lastChecked: string;
   note: string;
-  /** 운영 시트의 `총계` 값 */
+  /** 운영 시트의 `총계` 값 (화면에는 쓰지 않고 차수별 조회수 합계를 보여 줌) */
   totalPosts: number | null;
   /** 목록 정렬 순서 (작을수록 앞) */
   sortOrder: number;
@@ -87,7 +87,7 @@ export interface KnouPostingDoc {
   postedAt: string;
   title: string;
   postUrl: string;
-  /** 운영 시트의 `N차 소계` 값 */
+  /** 조회수 (운영 시트의 `N차 소계`) */
   count: number | null;
 }
 
@@ -262,8 +262,11 @@ export function buildBoardSnapshot(
   for (const { id, data } of sortedBoards) {
     const byRound = postingsByBoard.get(id);
     const roundPostings: PromotionPostingRound[] = [];
+    // 총 조회수는 저장된 값 대신, 보고 있는 홍보 묶음의 차수별 조회수를 더합니다.
+    let totalViews: number | null = null;
     for (const round of postRounds) {
       const posting = byRound?.get(round);
+      if (posting && posting.count !== null) totalViews = (totalViews ?? 0) + posting.count;
       roundPostings.push({
         round,
         postedAt: posting?.postedAt ?? "",
@@ -284,7 +287,7 @@ export function buildBoardSnapshot(
       boardUrl: data.boardUrl,
       lastChecked: data.lastChecked,
       note: data.note,
-      totalPosts: data.totalPosts,
+      totalPosts: totalViews,
       postings: roundPostings,
     });
   }
@@ -296,6 +299,92 @@ export function buildBoardSnapshot(
     postRounds,
     boards: result,
   };
+}
+
+// ==================== 조회수·링크 맞추기 ====================
+
+/** 방송대 게시판 목록에서 읽은 글 */
+export interface KnouListedPost {
+  /** 방송대 글 번호 */
+  number: number;
+  href: string;
+  /** 작성일 (YYYY-MM-DD) */
+  date: string;
+  views: number | null;
+}
+
+/**
+ * 방송대 글 주소에서 글 번호를 뽑습니다. 경로형과 `enc`(base64)형을 모두 처리합니다.
+ *
+ * @param {string} href - 글 주소
+ * @returns {number | null} 글 번호 (글 주소가 아니면 null)
+ *
+ * @example
+ * knouArticleNo("https://korean.knou.ac.kr/bbs/korean/2185/806356/artclView.do"); // => 806356
+ */
+export function knouArticleNo(href: string): number | null {
+  try {
+    const url = new URL(href);
+    const enc = url.searchParams.get("enc");
+    const path = enc ? decodeURIComponent(atob(enc)) : url.pathname;
+    const match = /\/(\d+)\/artclView\.do/.exec(path);
+    return match ? Number(match[1]) : null;
+  } catch {
+    return null;
+  }
+}
+
+function isWithinOneDay(a: string, b: string): boolean {
+  return Math.abs(Date.parse(a) - Date.parse(b)) <= 24 * 60 * 60 * 1000;
+}
+
+/**
+ * 게시 기록을 실제 목록의 글과 맞춰, 바꿀 값만 돌려줍니다.
+ * - 링크가 맞으면 조회수만 갱신합니다.
+ * - 링크가 이 게시판 글이 아니거나(다른 지역 글) 게시일이 다르면, 게시일이 하루 이내인 글이 딱 하나일 때만 그 글로 바꿉니다.
+ *
+ * @param {readonly WithId<KnouPostingDoc>[]} postings - 한 게시판의 게시 기록
+ * @param {readonly KnouListedPost[]} posts - 그 게시판의 그로스로그 글
+ * @returns {WithId<Partial<Pick<KnouPostingDoc, "postUrl" | "count">>>[]} 바꿀 기록
+ */
+export function reconcilePostings(
+  postings: readonly WithId<KnouPostingDoc>[],
+  posts: readonly KnouListedPost[],
+): WithId<Partial<Pick<KnouPostingDoc, "postUrl" | "count">>>[] {
+  const byNumber = new Map(posts.map((post) => [post.number, post]));
+  const matched = new Map<string, KnouListedPost>();
+  const used = new Set<number>();
+  const linkedPost = (posting: KnouPostingDoc) => byNumber.get(knouArticleNo(posting.postUrl) ?? -1);
+
+  for (const { id, data } of postings) {
+    const post = linkedPost(data);
+    if (!post || (data.postedAt && !isWithinOneDay(data.postedAt, post.date))) continue;
+    matched.set(id, post);
+    used.add(post.number);
+  }
+
+  const changes: WithId<Partial<Pick<KnouPostingDoc, "postUrl" | "count">>>[] = [];
+  for (const { id, data } of postings) {
+    let post = matched.get(id);
+    const relink = !post;
+    if (!post && data.postedAt) {
+      const candidates = posts.filter((item) => !used.has(item.number) && isWithinOneDay(data.postedAt, item.date));
+      if (candidates.length === 1) {
+        post = candidates[0];
+        used.add(post.number);
+      }
+    }
+    if (!post) continue;
+    const change: Partial<Pick<KnouPostingDoc, "postUrl" | "count">> = {};
+    if (relink) {
+      change.postUrl = post.href;
+      change.count = post.views;
+    } else if (post.views !== null && post.views !== data.count) {
+      change.count = post.views;
+    }
+    if (Object.keys(change).length > 0) changes.push({ id, data: change });
+  }
+  return changes;
 }
 
 // ==================== 입력 검증 (Server Action용) ====================
@@ -388,6 +477,28 @@ export function parseCampaignInput(input: unknown): KnouCampaignDoc {
   return { cohort, kind, kindDetail };
 }
 
+/**
+ * 확장이 목록에서 읽어 보낸 글 목록을 검증합니다.
+ *
+ * @param {unknown} input - 클라이언트가 보낸 값
+ * @returns {KnouListedPost[]} 검증된 글 목록
+ * @throws {Error} 배열이 아니거나, 글 번호·주소·날짜가 올바르지 않은 경우
+ */
+export function parseListedPosts(input: unknown): KnouListedPost[] {
+  if (!Array.isArray(input) || input.length > 100) throw new Error("글 목록 형식이 올바르지 않습니다.");
+  const posts: KnouListedPost[] = [];
+  for (const item of input) {
+    const record = asRecord(item);
+    const href = optionalKnouUrl(record, "href", "게시글 링크");
+    const number = knouArticleNo(href);
+    if (number === null || number !== record.number) throw new Error("게시글 번호가 올바르지 않습니다.");
+    const date = optionalDate(record, "date", "작성일");
+    if (!date) continue;
+    posts.push({ number, href, date, views: optionalCount(record.views, "조회수") });
+  }
+  return posts;
+}
+
 function documentIdField(record: Record<string, unknown>, key: string, label: string): string {
   const value = field(record, key, 200, label);
   if (!value || value.includes("/")) throw new Error(`${label}가 올바르지 않습니다.`);
@@ -417,6 +528,6 @@ export function parsePostingInput(input: unknown): KnouPostingDoc {
     postedAt: optionalDate(record, "postedAt", "게시일"),
     title: field(record, "title", 500, "게시글 제목"),
     postUrl: optionalKnouUrl(record, "postUrl", "게시글 링크"),
-    count: optionalCount(record.count, "소계"),
+    count: optionalCount(record.count, "조회수"),
   };
 }
