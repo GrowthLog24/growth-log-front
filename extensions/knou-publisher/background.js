@@ -168,36 +168,43 @@ function boardLogger(board) {
  * 등록 직후 화면에서 방금 올린 글의 주소를 찾습니다.
  * 방송대는 등록하면 안내 페이지(/message/message.do?location=목록주소)로 보내므로, 목록으로 가서 제목이 같은 글 중 번호가 가장 큰 것을 고릅니다.
  */
-async function resolvePostUrl(tabId, title, log) {
-  await sleep(1500);
-  let tab = await chrome.tabs.get(tabId);
-  const current = new URL(tab.url);
-  if (/\/artclView\.do$/.test(current.pathname)) return current.href;
-  if (current.pathname.endsWith("/message/message.do")) {
-    const location = current.searchParams.get("location");
-    if (location) {
-      const listUrl = new URL(location, current.origin).href;
-      log("  · 등록 안내 페이지 → 게시판 목록으로 이동");
-      await chrome.tabs.update(tabId, { url: listUrl });
-      await sleep(500);
-      await waitForTabComplete(tabId, 30000).catch(() => undefined);
-      tab = await chrome.tabs.get(tabId);
-    }
-  }
+async function resolvePostUrl(tabId, board, title, log) {
   const runner = createKnouRunner(log);
-  const found = await runner.runStepWithReload(tab.id, "findPost", { title });
+  const findPost = (id) => runner.runStepWithReload(id, "findPost", { title, baselineNo: board.baselineNo ?? 0 });
+  const goTo = async (url, why) => {
+    log(`  · ${why}`);
+    await chrome.tabs.update(tabId, { url });
+    await sleep(500);
+    await waitForTabComplete(tabId, 30000).catch(() => undefined);
+  };
+
+  await sleep(1500);
+  const current = new URL((await chrome.tabs.get(tabId)).url);
+  if (/\/artclView\.do$/.test(current.pathname)) return current.href;
+  // 등록 안내 페이지(/message/message.do?location=목록주소)면 목록으로 갑니다.
+  const location = current.pathname.endsWith("/message/message.do") ? current.searchParams.get("location") : null;
+  if (location) await goTo(new URL(location, current.origin).href, "등록 안내 페이지 → 게시판 목록으로 이동");
+
+  let found = await findPost(tabId);
+  // 지금 화면에서 못 찾으면(안내 화면이 다른 모양 등) 게시판 목록을 직접 열어 한 번 더 찾습니다.
+  if (!found.ok) {
+    await goTo(board.boardUrl, "게시판 목록을 다시 열어 글 주소 찾기");
+    found = await findPost(tabId);
+  }
   return found.ok && isKnouUrl(found.postUrl) ? found.postUrl : "";
 }
 
-async function markSubmitted(board, tabId, title) {
+async function markSubmitted(board, tabId, title, knownUrl = "") {
   const log = boardLogger(board);
   updateBoard(board, { status: "working", message: "등록 확인, 게시글 주소 찾는 중" });
   await persist();
-  let postUrl = "";
-  try {
-    postUrl = await resolvePostUrl(tabId, title, log);
-  } catch (error) {
-    log(`❌ 주소 찾기 오류: ${error instanceof Error ? error.message : String(error)}`);
+  let postUrl = isKnouUrl(knownUrl) ? knownUrl : "";
+  if (!postUrl) {
+    try {
+      postUrl = await resolvePostUrl(tabId, board, title, log);
+    } catch (error) {
+      log(`❌ 주소 찾기 오류: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
   updateBoard(board, {
     status: "submitted",
@@ -243,6 +250,8 @@ async function processBoard(job, board) {
   const inspected = await runner.runStep(tab.id, "inspect");
   if (inspected.code === "LOGIN_REQUIRED") return fail("방송대 로그인이 필요합니다.", "LOGIN_REQUIRED");
   if (!inspected.ok) return fail(inspected.message, inspected.code);
+  // 등록 뒤 목록에서 "새로 생긴 같은 제목 글"을 가려낼 기준 번호
+  updateBoard(board, { baselineNo: Number(inspected.maxArticleNo) || 0 });
 
   updateBoard(board, { message: "글쓰기 화면 여는 중" });
   const opened = await runner.clickWriteAndFollow(tab.id);
@@ -262,25 +271,37 @@ async function processBoard(job, board) {
   }
 
   // 자동 등록: 여기서부터는 실제로 글이 올라갑니다. 확인이 애매하면 다시 시도하지 않고 사람에게 넘깁니다.
+  // "저장"을 누르면 방송대는 곧바로 완료 화면으로 넘어가서, 등록 단계 스크립트의 응답이 영영 오지 않을 수 있습니다.
+  // 그래서 스크립트 응답과 페이지 이동 중 먼저 오는 쪽을 봅니다. 이동했으면 응답을 기다리지 않습니다.
   updateBoard(board, { message: "등록 중" });
   const watch = runner.watchNavigation(formTabId);
+  let stopped = false;
   try {
-    try {
-      const submitted = await runner.runStep(formTabId, "submit");
-      if (!submitted.ok) return fail(submitted.message, submitted.code);
-    } catch (error) {
-      if (!isFrameGoneError(error)) throw error;
-      log("  · 등록 직후 페이지가 바뀜");
-    }
+    const stepResult = runner.runStep(formTabId, "submit").then(
+      (output) => ({ output }),
+      (error) => ({ error }),
+    );
+    const navigated = (async () => {
+      while (!watch.navigated && !stopped) await sleep(200);
+      return { navigated: true };
+    })();
+    const first = await Promise.race([stepResult, navigated, sleep(25000).then(() => ({ timeout: true }))]);
+
+    if (first.output && !first.output.ok && !watch.navigated) return fail(first.output.message, first.output.code);
+    if (first.error && !isFrameGoneError(first.error) && !watch.navigated) throw first.error;
+    if (watch.navigated || first.error) log("  · 저장 후 페이지가 바뀜 (등록 진행)");
+
+    // 확인 창을 거치는 게시판은 YES 뒤에 이동하므로 조금 더 기다립니다.
     const deadline = Date.now() + 20000;
     while (!watch.navigated && Date.now() < deadline) await sleep(300);
   } finally {
+    stopped = true;
     watch.stop();
   }
   if (!watch.navigated) {
     return {
       status: "needsCheck",
-      message: "등록 버튼을 눌렀지만 페이지 이동을 확인하지 못했습니다. 방송대 탭에서 등록됐는지 확인해 주세요.",
+      message: "저장 버튼을 눌렀지만 페이지 이동을 확인하지 못했습니다. 방송대 탭에서 등록됐는지 확인해 주세요.",
     };
   }
   await waitForTabComplete(formTabId, 30000).catch(() => undefined);
@@ -365,21 +386,26 @@ function filledBoardByTab(tabId) {
   return null;
 }
 
+// 채워 둔 탭에서 페이지가 새로 뜰 때마다(저장 → 완료 안내 → 목록 등) 등록됐는지 확인합니다.
+// 완료 화면 주소는 게시판마다 다를 수 있어 주소가 아니라 화면 내용(완료 안내·목록의 새 글)으로 판단합니다.
+const detecting = new Set();
 chrome.tabs.onUpdated.addListener((tabId, info) => {
-  if (!info.url) return;
+  if (info.status !== "complete") return;
   void ready.then(async () => {
     const found = filledBoardByTab(tabId);
-    if (!found) return;
-    let path = "";
+    if (!found || detecting.has(tabId)) return;
+    detecting.add(tabId);
     try {
-      path = new URL(info.url).pathname;
-    } catch {
-      return;
+      const runner = createKnouRunner(boardLogger(found.board));
+      const detected = await runner
+        .runStepWithReload(tabId, "detectSubmitted", { title: found.job.title, baselineNo: found.board.baselineNo ?? 0 })
+        .catch(() => null);
+      if (!detected?.done || found.board.status !== "filled") return;
+      boardLogger(found.board)("▶ 방송대 탭에서 등록을 감지했습니다.");
+      await markSubmitted(found.board, tabId, found.job.title, detected.postUrl);
+    } finally {
+      detecting.delete(tabId);
     }
-    if (!path.endsWith("/message/message.do")) return;
-    boardLogger(found.board)("▶ 방송대 탭에서 등록을 감지했습니다.");
-    await waitForTabComplete(tabId, 30000).catch(() => undefined);
-    await markSubmitted(found.board, tabId, found.job.title);
   });
 });
 
