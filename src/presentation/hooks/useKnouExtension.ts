@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { saveKnouFirstPageCheckAction, saveKnouPostingAction } from "@/app/admin/_actions/promotion";
+import { saveKnouFirstPageCheckAction, saveKnouPostingAction, syncKnouPostingsAction } from "@/app/admin/_actions/promotion";
 import {
   pendingRecords,
   sendToKnouExtension,
@@ -12,21 +12,25 @@ import {
   type KnouJobRequest,
 } from "@/shared/lib/knouExtension";
 
-/** 결과 한 건을 Firestore에 저장합니다. 게시 작업은 차수 기록, 1페이지 확인 작업은 1p 게시 여부·확인일입니다. */
+/** 결과 한 건을 Firestore에 저장합니다. 게시 작업은 차수 기록과 1p 게시 O, 확인 작업은 1p 게시 여부·확인일과 기존 기록의 조회수·링크입니다. */
 async function saveResult(job: KnouJob, board: KnouBoardJobItem): Promise<void> {
   if (job.kind === "check") {
     await saveKnouFirstPageCheckAction(board.boardId, board.found === true, toKstDate(board.checkedAt ?? ""));
+    if (board.posts?.length) await syncKnouPostingsAction(board.boardId, board.posts);
     return;
   }
+  const postedAt = toKstDate(board.submittedAt);
   await saveKnouPostingAction({
     boardId: board.boardId,
     campaignId: job.campaignId,
     round: job.round,
-    postedAt: toKstDate(board.submittedAt),
+    postedAt,
     title: job.title,
     postUrl: board.postUrl,
-    count: null,
+    count: board.views ?? null,
   });
+  // 방금 올린 글은 목록 1페이지 맨 위에 있으므로, 따로 확인하지 않아도 1p 게시를 O로 바꿉니다.
+  await saveKnouFirstPageCheckAction(board.boardId, true, postedAt);
 }
 
 export type KnouExtensionStatus = "checking" | "ready" | "missing";

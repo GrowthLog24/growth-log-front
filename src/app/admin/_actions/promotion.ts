@@ -19,6 +19,7 @@ import { knouPromotionServerRepository } from "@/infrastructure/repositories/ser
 import {
   parseBoardInput,
   parseCampaignInput,
+  parseListedPosts,
   parsePostingInput,
   type KnouBoardView,
 } from "@/domain/knouPromotion/records";
@@ -106,6 +107,17 @@ export async function saveKnouFirstPageCheckAction(boardId: string, found: boole
   if (typeof found !== "boolean") throw new Error("확인 결과가 올바르지 않습니다.");
   if (typeof checkedDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(checkedDate)) throw new Error("확인일이 올바르지 않습니다.");
   await knouPromotionServerRepository.saveFirstPageCheck(boardId, found ? "O" : "X", checkedDate);
+}
+
+/**
+ * 방송대 목록에서 읽은 글로 기존 게시 기록의 조회수와 잘못된 링크를 맞춤
+ *
+ * @param {string} boardId - 게시판 ID
+ * @param {unknown} posts - 그 게시판의 그로스로그 글 (번호·주소·작성일·조회수)
+ */
+export async function syncKnouPostingsAction(boardId: string, posts: unknown): Promise<void> {
+  await requireAdminPermission(GROUP);
+  await knouPromotionServerRepository.syncPostings(boardId, parseListedPosts(posts));
 }
 
 /** 게시판 삭제 (해당 게시판의 게시 기록도 함께 삭제) */

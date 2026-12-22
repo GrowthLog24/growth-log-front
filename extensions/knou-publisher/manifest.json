@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Growth Log 방송대 게시 도우미",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Growth Log 어드민에서 보낸 홍보 글을 방송대 게시판에 채우고(선택 시 등록까지) 결과를 어드민에 돌려줍니다.",
   "minimum_chrome_version": "116",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxYm17W9uVTZ8ZYYq0mrM767kHHJQrQa9Yv9grvFZhGug18feLZcLdPEwgH9XfJBzy8voMmUI2axqbh4xgUXvDdYMh1Ays/PLPEOBxgGpiVRA1RRua/+1rZif/Qx4oaw6gC1WTXf5FIVR3f3cxuVHi7niOpWr8ELwPVAuY93TNQCHPxghmUqrxwHiOs2vtTtw7ii42shtnt6buutye+2qedxdBmqbHEbtL48EVxQ/eLLQe9pbb8zOqTBYGhpCTM6JIQ0+G/63UpxIkWSHG5VxEnYl9yd822AA6LA+G3Y0CRuz7ngGGFLO+WWnS4DGCRaGFFl7iywj3IQ6ghAeMm4vhQIDAQAB",

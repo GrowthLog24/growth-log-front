@@ -253,7 +253,7 @@ export function PromotionBoardTable({
               onClick={() => onCheckFirstPage(checkTargets)}
             >
               <ScanSearch className="h-4 w-4" />
-              1페이지 확인 ({checkTargets.length}곳)
+              1페이지·조회수 확인 ({checkTargets.length}곳)
             </Button>
             <Button variant="outline" size="sm" disabled={snapshot.boards.length === 0} onClick={onExport}>
               <Download className="h-4 w-4" />
@@ -327,7 +327,7 @@ export function PromotionBoardTable({
                 {round}차 게시
               </TableHead>
             ))}
-            <SortableHead label="총계" sortKey="totalPosts" sort={sort} onSort={toggleSort} rowSpan={2} className="min-w-[80px] text-right" />
+            <SortableHead label="총 조회수" sortKey="totalPosts" sort={sort} onSort={toggleSort} rowSpan={2} className="min-w-[80px] text-right" />
             <TableHead rowSpan={2} className="min-w-[96px]">게시판</TableHead>
             <TableHead rowSpan={2} className="w-14"><span className="sr-only">편집</span></TableHead>
           </TableRow>
@@ -336,7 +336,7 @@ export function PromotionBoardTable({
               <Fragment key={round}>
                 <SortableHead label="날짜" sortKey={`postDate${round}`} sort={sort} onSort={toggleSort} className="min-w-[112px] border-l" />
                 <TableHead className="min-w-[96px]">링크</TableHead>
-                <SortableHead label="소계" sortKey={`postCount${round}`} sort={sort} onSort={toggleSort} className="min-w-[80px] text-right" />
+                <SortableHead label="조회수" sortKey={`postCount${round}`} sort={sort} onSort={toggleSort} className="min-w-[80px] text-right" />
               </Fragment>
             ))}
           </TableRow>

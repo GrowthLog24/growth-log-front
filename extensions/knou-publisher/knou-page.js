@@ -7,8 +7,8 @@
  * 기존 연결 앱(growth-log-publisher)의 Playwright 로직에서 검증된 셀렉터와 순서를 옮겨 왔습니다.
  * 안전 원칙: 최종 등록 버튼은 `submit` 단계에서만 누릅니다. 다른 단계는 등록하지 않습니다.
  *
- * @param {"inspect" | "clickWrite" | "fillForm" | "acceptNotice" | "submit" | "findPost" | "scanFirstPage"} step - 실행할 단계
- * @param {{ title?: string, html?: string, regionName?: string, timeoutMs?: number }} payload - 단계 입력값
+ * @param {"inspect" | "clickWrite" | "fillForm" | "acceptNotice" | "submit" | "findPost" | "detectSubmitted" | "scanFirstPage" | "searchPosts"} step - 실행할 단계
+ * @param {{ title?: string, html?: string, regionName?: string, timeoutMs?: number, baselineNo?: number }} payload - 단계 입력값
  * @returns {Promise<{ ok: boolean, code?: string, message: string, log: string[], url: string }>} 단계 결과와 진단 로그
  */
 export async function runKnouStep(step, payload) {
@@ -230,6 +230,40 @@ export async function runKnouStep(step, payload) {
     return null;
   };
 
+  /** 목록에서 글이 놓인 행의 작성일(YYYY-MM-DD)과 조회수를 읽습니다. */
+  const rowInfo = (anchor) => {
+    const row = anchor.closest("tr");
+    const date = /(\d{4})[.-](\d{2})[.-](\d{2})/.exec(row?.querySelector(".td-date")?.textContent || "");
+    const views = (row?.querySelector(".td-access")?.textContent || "").replace(/[^\d]/g, "");
+    return { date: date ? `${date[1]}-${date[2]}-${date[3]}` : "", views: views ? Number(views) : null };
+  };
+
+  // 지역대학 13곳은 게시판 하나를 함께 씁니다. 처음 열면 전국 글이 섞인 목록이 잠깐 나오고,
+  // 곧 `?bbsClSeq=지역코드`로 바뀌며 그 지역 글만 남습니다. 섞인 목록에서 글을 찾으면 다른 지역 글을 집게 됩니다.
+  const regionSelect = () => document.querySelector("select#lcuvCd");
+  const listedRegionCode = () => document.querySelector('form[name="searchForm"] [name="bbsClSeq"]')?.value || "";
+  const regionCode = () => {
+    const select = regionSelect();
+    if (!select) return "";
+    const wanted = (payload?.regionName ?? "").replace(/\s*지역대학\s*$/, "").replace(/\s+/g, "");
+    const option = wanted
+      ? [...select.options].find((item) => (item.textContent || "").replace(/\s+/g, "") === wanted)
+      : select.selectedOptions[0];
+    return /^\d+$/.test(option?.value ?? "") ? option.value : "";
+  };
+  /** 지금 목록에서 글을 찾아도 되는지 (학과 게시판이거나, 해당 지역만 남은 목록) */
+  const isOwnList = () => {
+    if (!regionSelect()) return !payload?.regionName;
+    const code = regionCode();
+    return code !== "" && listedRegionCode() === code;
+  };
+  const waitForOwnList = async () => {
+    const deadline = Date.now() + 8000;
+    while (!isOwnList() && Date.now() < deadline) await sleep(200);
+    return isOwnList();
+  };
+  const notOwnList = () => result(false, "해당 지역만 보이는 목록을 확인하지 못했습니다.", { code: "REGION_LIST_NOT_READY" });
+
   /** 화면(모든 프레임)의 게시글 링크를 모읍니다. 목록이 늦게 그려질 수 있어 최대 waitMs 동안 기다립니다. */
   const collectPostLinks = async (waitMs) => {
     const deadline = Date.now() + waitMs;
@@ -239,13 +273,34 @@ export async function runKnouStep(step, payload) {
       for (const { doc } of collectDocuments().docs) {
         for (const anchor of doc.querySelectorAll("a[href]")) {
           const number = articleNo(anchor.href);
-          if (number !== null) posts.push({ text: (anchor.textContent || "").replace(/\s+/g, " ").trim(), href: anchor.href, number });
+          if (number !== null) {
+            posts.push({ text: (anchor.textContent || "").replace(/\s+/g, " ").trim(), href: anchor.href, number, ...rowInfo(anchor) });
+          }
         }
       }
       if (posts.length) break;
       await sleep(300);
     }
     return posts;
+  };
+
+  /** 목록의 제목 링크가 올린 글 제목과 같은지 봅니다. "새글" 표시나 말줄임이 붙어도 맞춥니다. */
+  const matchesTitle = (text, title) => {
+    const wanted = (title ?? "").replace(/\s+/g, " ").trim();
+    if (!text || !wanted) return false;
+    if (text === wanted || text.includes(wanted) || wanted.includes(text)) return true;
+    const truncated = text.replace(/[.…]+$/, "").trim();
+    return truncated.length >= 10 && wanted.startsWith(truncated);
+  };
+
+  /** 등록 직후 방송대가 보여 주는 완료 안내 ("게시물을(를) 등록했습니다." 등) */
+  const COMPLETION_TEXT = /(등록|저장)\s*(했습니다|하였습니다|되었습니다)|등록이\s*완료/;
+
+  /** 올린 글로 보이는 목록 링크 중 가장 새 글 (등록 전 가장 큰 글 번호보다 커야 함) */
+  const newestMatching = (posts, title, baselineNo) => {
+    const matched = posts.filter((post) => matchesTitle(post.text, title) && post.number > baselineNo);
+    if (!matched.length) return null;
+    return matched.reduce((best, post) => (post.number > best.number ? post : best));
   };
 
   // ── 단계 ────────────────────────────────────────────────────────
@@ -271,7 +326,12 @@ export async function runKnouStep(step, payload) {
     note(write ? `글쓰기 버튼 찾음: "${labelOf(write.element)}" (${write.how})` : "글쓰기 버튼을 찾지 못함");
     const title = findFirst(titleFinders);
     if (title) note(`이미 글쓰기 화면: 제목 입력란 찾음 (${title.how})`);
-    return result(Boolean(write || title), write || title ? "게시판 화면을 확인했습니다." : "글쓰기 버튼을 찾지 못했습니다.");
+    if (regionSelect()) await waitForOwnList();
+    // 등록 뒤 "새로 생긴 글"을 가려내려고, 지금 목록에서 가장 큰 글 번호를 기억해 둡니다.
+    const listed = await collectPostLinks(2000);
+    const maxArticleNo = listed.reduce((max, post) => Math.max(max, post.number), 0);
+    note(`목록 글 ${listed.length}개, 가장 큰 글 번호 ${maxArticleNo || "-"}`);
+    return result(Boolean(write || title), write || title ? "게시판 화면을 확인했습니다." : "글쓰기 버튼을 찾지 못했습니다.", { maxArticleNo });
   }
 
   if (step === "clickWrite") {
@@ -344,24 +404,35 @@ export async function runKnouStep(step, payload) {
 
   // ── 등록 뒤 목록에서 방금 올린 글 주소 찾기 ──────────────────────────
   if (step === "findPost") {
-    const wanted = (payload?.title ?? "").replace(/\s+/g, " ").trim();
-    const matchesTitle = (text) => {
-      if (!text || !wanted) return false;
-      if (text === wanted || text.includes(wanted) || wanted.includes(text)) return true;
-      const truncated = text.replace(/[.…]+$/, "").trim();
-      return truncated.length >= 10 && wanted.startsWith(truncated);
-    };
+    const baselineNo = Number(payload?.baselineNo) || 0;
+    if (!(await waitForOwnList())) return notOwnList();
     const posts = await collectPostLinks(10000);
-    const matched = posts.filter((post) => matchesTitle(post.text));
-    note(`목록 글 ${posts.length}개 중 제목 일치 ${matched.length}개`);
-    if (!matched.length) return result(false, "목록에서 방금 올린 글을 찾지 못했습니다.", { code: "POST_NOT_FOUND" });
-    // 같은 제목이 여럿이면 방금 올린 글의 번호가 가장 큽니다.
-    const newest = matched.reduce((best, post) => (post.number > best.number ? post : best));
-    return result(true, "게시글 주소를 찾았습니다.", { code: "POST_FOUND", postUrl: newest.href });
+    const newest = newestMatching(posts, payload?.title, baselineNo);
+    note(`목록 글 ${posts.length}개 중 새로 올라온 같은 제목 글 ${newest ? "있음" : "없음"} (기준 번호 ${baselineNo || "-"})`);
+    if (!newest) return result(false, "목록에서 방금 올린 글을 찾지 못했습니다.", { code: "POST_NOT_FOUND" });
+    return result(true, "게시글 주소를 찾았습니다.", { code: "POST_FOUND", postUrl: newest.href, views: newest.views });
+  }
+
+  // ── 사람이 직접 등록했는지 알아보기 (자동 등록을 끈 경우) ─────────────────
+  // 완료 안내 화면이거나, 목록에 같은 제목의 새 글이 생겼으면 등록된 것으로 봅니다.
+  if (step === "detectSubmitted") {
+    const baselineNo = Number(payload?.baselineNo) || 0;
+    if (findFirst(titleFinders)) return result(true, "아직 글쓰기 화면입니다.", { done: false });
+    const pageText = collectDocuments().docs.map(({ doc }) => doc.body?.innerText || "").join("\n");
+    const completion = COMPLETION_TEXT.test(pageText) || /\/message\/message\.do$/.test(location.pathname);
+    // 전국 글이 섞인 목록에서는 다른 지역 글을 새 글로 착각할 수 있어 보지 않습니다.
+    const newest = isOwnList() ? newestMatching(await collectPostLinks(1500), payload?.title, baselineNo) : null;
+    note(`완료 안내 ${completion ? "있음" : "없음"}, 목록의 새 글 ${newest ? "있음" : "없음"}`);
+    return result(true, completion || newest ? "등록을 확인했습니다." : "등록 흔적이 없습니다.", {
+      done: Boolean(completion || newest),
+      postUrl: newest?.href ?? "",
+      views: newest?.views ?? null,
+    });
   }
 
   // ── 게시판 목록 1페이지에 그로스로그 글이 있는지 확인 ──────────────────
   if (step === "scanFirstPage") {
+    if (!(await waitForOwnList())) return notOwnList();
     const GROWTH_LOG = /그\s*로\s*스\s*로\s*그|growth\s*-?\s*log/i;
     const posts = await collectPostLinks(10000);
     if (!posts.length) {
@@ -380,6 +451,35 @@ export async function runKnouStep(step, payload) {
       found: matches.length > 0,
       matches: matches.slice(0, 5),
     });
+  }
+
+  // ── 게시판 제목 검색으로 그로스로그 글의 주소·작성일·조회수 모으기 ─────────────
+  // 글을 열지 않으므로 조회수가 올라가지 않습니다.
+  if (step === "searchPosts") {
+    if (!(await waitForOwnList())) return notOwnList();
+    const form = document.querySelector('form[name="searchForm"]');
+    if (!form) return result(false, "게시판 검색창을 찾지 못했습니다.", { code: "SEARCH_NOT_FOUND" });
+    const found = new Map();
+    for (let page = 1; page <= 5; page += 1) {
+      const body = new URLSearchParams([...new FormData(form)].filter(([, value]) => typeof value === "string"));
+      body.set("srchColumn", "sj");
+      body.set("srchWrd", "그로스로그");
+      body.set("page", String(page));
+      const response = await fetch(form.action, { method: "POST", body, signal: AbortSignal.timeout(8000) });
+      if (!response.ok) return result(false, `게시판 검색에 실패했습니다 (${response.status}).`, { code: "SEARCH_FAILED" });
+      const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+      const before = found.size;
+      for (const anchor of doc.querySelectorAll("tr a[href]")) {
+        const href = new URL(anchor.getAttribute("href"), location.href).href;
+        const number = articleNo(href);
+        const text = (anchor.textContent || "").replace(/\s+/g, " ").trim();
+        if (number === null || found.has(number) || !/그로스로그/.test(text)) continue;
+        found.set(number, { number, href, title: text.slice(0, 200), ...rowInfo(anchor) });
+      }
+      if (found.size === before) break;
+    }
+    note(`제목 검색: 그로스로그 글 ${found.size}개`);
+    return result(true, `그로스로그 글 ${found.size}개의 조회수를 읽었습니다.`, { posts: [...found.values()] });
   }
 
   if (step !== "fillForm") return result(false, `알 수 없는 단계: ${step}`);
@@ -404,7 +504,7 @@ export async function runKnouStep(step, payload) {
   // 2) 지역대학 게시판은 분류(지역)를 먼저 고릅니다. 분류 선택이 편집기를 다시 그릴 수 있어 제목·본문보다 먼저 합니다.
   if (regionName) {
     const region = regionName.replace(/\s*지역대학\s*$/, "").trim();
-    const select = findFirst([["분류 select", bySelector('#bbsClSeq1, select[onchange*="jf_selectCl"], select.sel-type')]]);
+    const select = findFirst([["분류 select", bySelector('#bbsClSeq1, select[onchange*="jf_selectCl"], select.sel-type:not(#bbsOpenWrdSeq)')]]);
     if (!select) {
       note("분류 선택 상자를 찾지 못함 (분류가 없는 게시판이면 정상)");
     } else {
@@ -425,6 +525,27 @@ export async function runKnouStep(step, payload) {
       await sleep(700);
       titleField = findFirst(titleFinders) ?? titleField;
     }
+  }
+
+  // 2-1) 말머리를 골라야 하는 게시판(예: 일본학과 `#bbsOpenWrdSeq` 홍보/질문/일반)은 "홍보"를 고릅니다.
+  //      고르지 않으면 저장할 때 방송대가 막습니다.
+  const headerSelect = findFirst([
+    ["말머리 select", bySelector('select#bbsOpenWrdSeq, select[name="bbsOpenWrdSeq"]')],
+    [
+      "말머리 select(문구)",
+      (doc) => [...doc.querySelectorAll("select")].filter((select) => /말머리/.test(select.options[0]?.textContent || "")),
+    ],
+  ]);
+  if (headerSelect && !headerSelect.element.value) {
+    const option = [...headerSelect.element.options].find((item) => item.value && /홍보/.test(item.textContent || ""));
+    if (!option) {
+      const labels = [...headerSelect.element.options].map((item) => item.textContent?.trim()).filter(Boolean).join(", ");
+      return result(false, `말머리에 '홍보'가 없습니다 (${labels}). 방송대 탭에서 말머리를 직접 골라 주세요.`, { code: "HEADER_NOT_MATCHED" });
+    }
+    headerSelect.element.value = option.value;
+    const headerView = headerSelect.element.ownerDocument.defaultView;
+    headerSelect.element.dispatchEvent(new headerView.Event("change", { bubbles: true }));
+    note(`말머리 선택: ${option.textContent?.trim()} (${headerSelect.how})`);
   }
 
   // 3) 제목 → 본문 순서로 채웁니다 (동시에 하면 Namo HTML 모드 전환과 겹쳐 소스 textarea가 사라집니다).
