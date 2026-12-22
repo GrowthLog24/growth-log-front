@@ -6,11 +6,15 @@
  * `NEXT_PUBLIC_KNOU_EXTENSION_ID` 환경변수로 덮어씁니다.
  */
 
+import extensionManifest from "../../../extensions/knou-publisher/manifest.json";
 import type { PromotionBoard } from "@/domain/entities";
 import type { KnouListedPost } from "@/domain/knouPromotion/records";
 
 /** `extensions/knou-publisher/manifest.json`의 `key`로 정해지는 확장 ID */
 export const KNOU_EXTENSION_ID = process.env.NEXT_PUBLIC_KNOU_EXTENSION_ID || "ngnjgokelocjpmdodmdbolofommndalp";
+
+/** 지금 배포된 어드민과 짝이 맞는 확장 버전 */
+export const KNOU_EXTENSION_VERSION: string = extensionManifest.version;
 
 /** 확장 안의 게시판 처리 상태 */
 export type KnouBoardJobStatus =

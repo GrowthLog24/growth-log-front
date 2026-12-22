@@ -18,6 +18,10 @@ const nextConfig: NextConfig = {
       { source: "/growthtalk", destination: "/growthtalk/index.html" },
     ];
   },
+  // 어드민에서 내려받는 Chrome 확장 파일을 서버 함수에 함께 싣습니다.
+  outputFileTracingIncludes: {
+    "/api/admin/knou-extension": ["./extensions/knou-publisher/**/*"],
+  },
   images: {
     remotePatterns: [
       {
