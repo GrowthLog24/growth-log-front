@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { CampaignDraftForm } from "@/presentation/components/admin/promotion/CampaignDraftForm";
 import { CampaignCreateDialog } from "@/presentation/components/admin/promotion/CampaignCreateDialog";
+import { KnouExtensionGuide } from "@/presentation/components/admin/promotion/KnouExtensionGuide";
 import { LoginFlow } from "@/presentation/components/admin/promotion/LoginFlow";
 import { PromotionBoardTable } from "@/presentation/components/admin/promotion/PromotionBoardTable";
 import { PromotionMetricGrid } from "@/presentation/components/admin/promotion/PromotionMetricGrid";
@@ -72,7 +73,10 @@ export default function AdminPromotionPostsPage() {
           onNotice={showNotice}
           extension={extension}
         />
-        <LoginFlow />
+        <div className="space-y-4">
+          <KnouExtensionGuide />
+          <LoginFlow />
+        </div>
       </div>
 
       <PromotionBoardTable

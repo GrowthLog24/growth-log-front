@@ -4,7 +4,7 @@ import { ExternalLink, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  KNOU_EXTENSION_ID,
+  KNOU_EXTENSION_VERSION,
   KNOU_JOB_STATUS_LABELS,
   type KnouBoardJobStatus,
   type KnouJob,
@@ -46,6 +46,7 @@ export function KnouExtensionPanel({
   onFocusBoard,
 }: KnouExtensionPanelProps) {
   const isReady = status === "ready";
+  const isOutdated = isReady && version !== "" && version !== KNOU_EXTENSION_VERSION;
   const counts = new Map<KnouBoardJobStatus, number>();
   for (const board of job?.boards ?? []) counts.set(board.status, (counts.get(board.status) ?? 0) + 1);
 
@@ -72,8 +73,18 @@ export function KnouExtensionPanel({
           <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
             {isReady
               ? "이 Chrome에서 방송대에 로그인해 두면, 선택한 게시판을 하나씩 열어 글을 채웁니다."
-              : `chrome://extensions → 개발자 모드 → '압축해제된 확장 프로그램을 로드합니다'로 extensions/knou-publisher 폴더를 불러온 뒤 다시 확인하세요. (확장 ID ${KNOU_EXTENSION_ID})`}
+              : "아직 설치하지 않았다면 ‘방송대 게시 도우미 설치’ 안내를 따라 설치한 뒤 이 화면을 새로고침하세요."}
           </p>
+          {isOutdated ? (
+            <p className="mt-1 text-[11px] font-medium text-amber-700">
+              설치된 버전(v{version})이 최신 버전(v{KNOU_EXTENSION_VERSION})과 다릅니다. 업데이트해 주세요.
+            </p>
+          ) : null}
+          {isOutdated || status === "missing" ? (
+            <a href="#knou-extension-guide" className="mt-1 inline-block text-[11px] font-medium text-primary underline">
+              내려받기·설치 안내 보기
+            </a>
+          ) : null}
         </div>
         <Button variant="outline" size="sm" disabled={status === "checking"} onClick={onCheck}>
           <RefreshCw className={`h-4 w-4 ${status === "checking" ? "animate-spin" : ""}`} />
