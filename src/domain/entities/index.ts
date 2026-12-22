@@ -652,7 +652,7 @@ export type PromotionBoardType = "학과" | "지역대학";
 /**
  * 방송대 홍보 게시판 데이터 출처
  */
-export type PromotionBoardSourceKind = "excel-snapshot" | "google-sheets";
+export type PromotionBoardSourceKind = "excel-snapshot" | "google-sheets" | "firestore";
 
 /** 운영 시트 D열의 `1p 게시여부` 값 */
 export type PromotionBoardFirstPageStatus = "O" | "X";
@@ -662,14 +662,18 @@ export type PromotionBoardFirstPageStatus = "O" | "X";
  */
 export interface PromotionPostingRound {
   round: number;
+  /** 게시일 (YYYY-MM-DD) */
   postedAt: string;
+  /** 게시글 제목 */
+  title: string;
   postUrl: string;
+  /** 운영 시트의 `N차 소계` 값 */
   count: number | null;
 }
 
 /**
  * 방송대 홍보 게시 대상(학과·지역대학 게시판)
- * 출처: Google Sheets 운영 시트 (자체 저장소 없음)
+ * 저장소: Firestore `knouBoards` + `knouPostings` (화면에서는 회차별 기록을 합쳐서 씁니다)
  */
 export interface PromotionBoard {
   id: string;
@@ -688,7 +692,7 @@ export interface PromotionBoard {
 }
 
 /**
- * 방송대 홍보 게시 대상 스냅샷 (Google Sheets 동기화 결과)
+ * 방송대 홍보 게시 대상 스냅샷
  */
 export interface PromotionBoardSnapshot {
   source: PromotionBoardSourceKind;

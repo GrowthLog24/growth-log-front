@@ -78,6 +78,13 @@ export const COLLECTIONS = {
   /** 홍보물 QR 스캔 기록 */
   PROMOTION_LINK_SCANS: "promotionLinkScans",
 
+  /** 방송대 홍보 게시판 (서버 전용) */
+  KNOU_BOARDS: "knouBoards",
+
+  /** 방송대 홍보 회차별 게시 기록 (서버 전용, 문서 ID: `${boardId}_r${round}`) */
+  KNOU_POSTINGS: "knouPostings",
+  KNOU_CAMPAIGNS: "knouCampaigns",
+
   /** 라운지 QR 체크인 설정 (현재 체크인 중인 회차 등) */
   CHECKIN_CONFIG: "checkinConfig",
 

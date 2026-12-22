@@ -38,9 +38,9 @@ export function LoginFlow() {
         </div>
         <ol className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1 xl:gap-0">
           <FlowStep number={1} title="운영진 로그인" detail="내부 운영 계정으로 접근" state="done" />
-          <FlowStep number={2} title="방송대 공식 로그인" detail="전용 Chrome에서 로그인 처리" state="current" />
+          <FlowStep number={2} title="방송대 공식 로그인" detail="게시 도우미를 설치한 Chrome에서 로그인" state="current" />
           <FlowStep number={3} title="게시 검토 및 승인" detail="대상과 내용을 마지막으로 확인" />
-          <FlowStep number={4} title="게시 결과 확인" detail="링크와 상태를 자동 기록" last />
+          <FlowStep number={4} title="게시 결과 확인" detail="등록된 글 링크를 게시 기록에 자동 저장" last />
         </ol>
       </CardContent>
     </Card>

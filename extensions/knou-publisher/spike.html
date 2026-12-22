@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>방송대 게시 도우미 시험판</title>
+    <style>
+      body { max-width: 760px; margin: 32px auto; padding: 0 16px; font-family: -apple-system, "Pretendard", "Noto Sans KR", sans-serif; color: #1e293b; }
+      h1 { font-size: 20px; margin-bottom: 4px; }
+      .warn { padding: 10px 12px; border: 1px solid #fcd34d; background: #fffbeb; border-radius: 6px; font-size: 13px; line-height: 1.6; }
+      label { display: block; margin-top: 14px; font-size: 12px; font-weight: 600; color: #475569; }
+      input[type="text"], input[type="url"], textarea { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; font-size: 13px; }
+      textarea { height: 140px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+      .row { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 13px; }
+      .row input[type="text"] { margin-top: 0; }
+      .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+      button { padding: 8px 14px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+      button.primary { background: #0f172a; color: #fff; border-color: #0f172a; }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      pre { margin-top: 16px; min-height: 200px; max-height: 420px; overflow: auto; padding: 12px; background: #0f172a; color: #e2e8f0; border-radius: 6px; font-size: 12px; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>방송대 게시 도우미 시험판</h1>
+    <p class="warn">
+      글쓰기 화면에 제목과 HTML을 <strong>채우기만</strong> 하고, 등록 버튼은 누르지 않습니다.<br />
+      시험이 끝나면 방송대 화면에서 <strong>등록하지 말고</strong> 탭을 닫아 주세요.
+      먼저 이 Chrome에서 방송대에 로그인해 두면 됩니다.
+    </p>
+
+    <label for="boardUrl">게시판 주소</label>
+    <input id="boardUrl" type="url" placeholder="https://korean.knou.ac.kr/korean/5323/subview.do" />
+
+    <div class="row">
+      <input id="isRegional" type="checkbox" />
+      <label for="isRegional" style="margin: 0">지역대학 게시판 (분류 선택 필요)</label>
+      <input id="regionName" type="text" placeholder="예: 부산지역대학" disabled />
+    </div>
+
+    <label for="title">제목</label>
+    <input id="title" type="text" value="[자동화 시험] 등록하지 않는 테스트 글입니다" />
+
+    <label for="html">HTML 내용</label>
+    <textarea id="html"><p><strong>자동화 시험</strong>입니다. 이 글은 등록하지 않습니다.</p>
+<ul><li>목록 1</li><li>목록 2</li></ul></textarea>
+
+    <div class="actions">
+      <button id="inspect" data-action>1) 게시판 열고 진단</button>
+      <button id="fill" class="primary" data-action>2) 글쓰기 화면 채우기</button>
+      <button id="reset">게시판 탭 초기화</button>
+      <button id="copy">로그 복사</button>
+    </div>
+
+    <pre id="log" aria-live="polite"></pre>
+    <script type="module" src="spike.js"></script>
+  </body>
+</html>

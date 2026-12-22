@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { RefreshCw, Search } from "lucide-react";
+import { Download, FolderPlus, Pencil, Plus, RefreshCw, ScanSearch, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +14,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { PromotionBoard, PromotionBoardSnapshot, PromotionBoardStatus, PromotionBoardType } from "@/domain/entities";
-import { GOOGLE_SHEETS_URL } from "@/infrastructure/external/knouBoards/boardSheetSource";
+import type { KnouCampaign } from "@/domain/knouPromotion/records";
 
 type PromotionBoardTableProps = {
   snapshot: PromotionBoardSnapshot;
@@ -22,6 +22,19 @@ type PromotionBoardTableProps = {
   error: string;
   onRefresh: () => void;
   onSelectionChange: (boards: PromotionBoard[]) => void;
+  /** 게시판 편집 (null이면 새 게시판 추가) */
+  onEditBoard: (board: PromotionBoard | null) => void;
+  onExport: () => void;
+  /** 홍보 묶음 목록 (몇 기 · 무슨 홍보) */
+  campaigns: KnouCampaign[];
+  /** 표의 차수 기록이 속한 홍보 묶음 */
+  campaignId: string | null;
+  onSelectCampaign: (campaignId: string) => void;
+  onCreateCampaign: () => void;
+  /** 게시판 목록 1페이지에 그로스로그 글이 있는지 확장으로 확인합니다. */
+  onCheckFirstPage: (boards: PromotionBoard[]) => void;
+  /** 1페이지 확인을 할 수 없는 이유 (할 수 있으면 빈 문자열) */
+  checkDisabledReason: string;
 };
 
 type SortKey =
@@ -44,12 +57,12 @@ function CountCell({ value }: { value: number | null }) {
 }
 
 function formatSyncedAt(value: string) {
-  if (!value.includes("T")) return `${value} 기준`;
+  if (!value) return "불러오는 중";
   return `${new Intl.DateTimeFormat("ko-KR", {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
-  }).format(new Date(value))} 동기화`;
+  }).format(new Date(value))} 기준`;
 }
 
 function sortValue(board: PromotionBoard, key: SortKey): string | number {
@@ -77,7 +90,21 @@ function isBoardSelectable(board: PromotionBoard) {
  * 방송대 홍보 게시 대상(학과·지역대학 게시판) 현황판.
  * 검색·유형 필터·정렬·페이지네이션·행 선택을 별도 라이브러리 없이 직접 구현합니다.
  */
-export function PromotionBoardTable({ snapshot, isRefreshing, error, onRefresh, onSelectionChange }: PromotionBoardTableProps) {
+export function PromotionBoardTable({
+  snapshot,
+  isRefreshing,
+  error,
+  onRefresh,
+  onSelectionChange,
+  onEditBoard,
+  onExport,
+  campaigns,
+  campaignId,
+  onSelectCampaign,
+  onCreateCampaign,
+  onCheckFirstPage,
+  checkDisabledReason,
+}: PromotionBoardTableProps) {
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<"전체" | PromotionBoardType>("전체");
   const [sort, setSort] = useState<SortState>(null);
@@ -95,6 +122,12 @@ export function PromotionBoardTable({ snapshot, isRefreshing, error, onRefresh, 
       return haystack.includes(keyword);
     });
   }, [snapshot.boards, typeFilter, query]);
+
+  // 1페이지 확인 대상: 지금 보이는(필터된) 게시판 중 주소가 있는 곳. 1p 게시가 O인 곳도 다시 확인합니다.
+  const checkTargets = useMemo(
+    () => filtered.filter((board) => board.boardUrl && board.status !== "게시판 없음"),
+    [filtered],
+  );
 
   const sorted = useMemo(() => {
     if (!sort) return filtered;
@@ -182,19 +215,53 @@ export function PromotionBoardTable({ snapshot, isRefreshing, error, onRefresh, 
         <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-sm font-semibold">게시판 미리보기</h2>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <label htmlFor="campaign-select" className="text-xs text-muted-foreground">홍보 묶음</label>
+              <select
+                id="campaign-select"
+                className="h-8 rounded-md border bg-transparent px-2 text-sm font-medium"
+                value={campaignId ?? ""}
+                disabled={campaigns.length === 0 || isRefreshing}
+                onChange={(event) => onSelectCampaign(event.target.value)}
+              >
+                {campaigns.length === 0 ? <option value="">홍보 묶음 없음</option> : null}
+                {campaigns.map((campaign) => (
+                  <option key={campaign.id} value={campaign.id}>{campaign.label}</option>
+                ))}
+              </select>
+              <Button variant="outline" size="sm" onClick={onCreateCampaign}>
+                <FolderPlus className="h-4 w-4" />
+                새 홍보 묶음
+              </Button>
+            </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-              <span className={error ? "text-amber-600" : snapshot.sourceLabel === "Google Sheets" ? "text-emerald-600" : "text-muted-foreground"}>
-                {error ? "Google Sheets 연결 오류 · 저장된 스냅샷 표시 중" : `${snapshot.sourceLabel} · ${formatSyncedAt(snapshot.syncedAt)}`}
+              <span className={error ? "text-amber-600" : "text-muted-foreground"}>
+                {error ? `불러오기 오류 · 마지막으로 불러온 목록 표시 중 (${error})` : formatSyncedAt(snapshot.syncedAt)}
               </span>
-              <span className="text-muted-foreground">·</span>
-              <span className="text-muted-foreground">1분마다 자동 갱신</span>
-              <a className="font-medium text-primary hover:underline" href={GOOGLE_SHEETS_URL} target="_blank" rel="noreferrer">원본 시트</a>
             </div>
           </div>
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <Button variant="outline" size="sm" disabled={isRefreshing} onClick={onRefresh}>
               <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
-              {isRefreshing ? "동기화 중…" : "지금 갱신"}
+              {isRefreshing ? "불러오는 중…" : "새로고침"}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={Boolean(checkDisabledReason) || checkTargets.length === 0}
+              title={checkDisabledReason || "보이는 게시판의 목록 1페이지에 그로스로그 글이 있는지 확인해 '1p 게시'와 확인일을 갱신합니다."}
+              onClick={() => onCheckFirstPage(checkTargets)}
+            >
+              <ScanSearch className="h-4 w-4" />
+              1페이지·조회수 확인 ({checkTargets.length}곳)
+            </Button>
+            <Button variant="outline" size="sm" disabled={snapshot.boards.length === 0} onClick={onExport}>
+              <Download className="h-4 w-4" />
+              엑셀 내보내기
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => onEditBoard(null)}>
+              <Plus className="h-4 w-4" />
+              게시판 추가
             </Button>
             <div className="relative w-full sm:w-48">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -260,15 +327,16 @@ export function PromotionBoardTable({ snapshot, isRefreshing, error, onRefresh, 
                 {round}차 게시
               </TableHead>
             ))}
-            <SortableHead label="총계" sortKey="totalPosts" sort={sort} onSort={toggleSort} rowSpan={2} className="min-w-[80px] text-right" />
+            <SortableHead label="총 조회수" sortKey="totalPosts" sort={sort} onSort={toggleSort} rowSpan={2} className="min-w-[80px] text-right" />
             <TableHead rowSpan={2} className="min-w-[96px]">게시판</TableHead>
+            <TableHead rowSpan={2} className="w-14"><span className="sr-only">편집</span></TableHead>
           </TableRow>
           <TableRow className="hover:bg-transparent">
             {postRounds.map((round) => (
               <Fragment key={round}>
                 <SortableHead label="날짜" sortKey={`postDate${round}`} sort={sort} onSort={toggleSort} className="min-w-[112px] border-l" />
                 <TableHead className="min-w-[96px]">링크</TableHead>
-                <SortableHead label="소계" sortKey={`postCount${round}`} sort={sort} onSort={toggleSort} className="min-w-[80px] text-right" />
+                <SortableHead label="조회수" sortKey={`postCount${round}`} sort={sort} onSort={toggleSort} className="min-w-[80px] text-right" />
               </Fragment>
             ))}
           </TableRow>
@@ -329,11 +397,22 @@ export function PromotionBoardTable({ snapshot, isRefreshing, error, onRefresh, 
                     {board.status === "게시판 없음" ? "홈페이지" : "게시판 열기"}
                   </a>
                 </TableCell>
+                <TableCell>
+                  <Button variant="ghost" size="icon-sm" aria-label={`${board.name} 편집`} onClick={() => onEditBoard(board)}>
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
+                </TableCell>
               </TableRow>
             );
           }) : (
             <TableRow>
-              <TableCell colSpan={8 + postRounds.length * 3} className="py-10 text-center text-sm text-muted-foreground">검색 조건에 맞는 게시판이 없습니다.</TableCell>
+              <TableCell colSpan={9 + postRounds.length * 3} className="py-10 text-center text-sm text-muted-foreground">
+                {isRefreshing
+                  ? "게시판 목록을 불러오는 중입니다."
+                  : snapshot.boards.length === 0
+                    ? "등록된 게시판이 없습니다. '게시판 추가'로 등록하거나 기존 시트를 가져와 주세요."
+                    : "검색 조건에 맞는 게시판이 없습니다."}
+              </TableCell>
             </TableRow>
           )}
         </TableBody>

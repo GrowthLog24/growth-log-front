@@ -105,6 +105,7 @@ function mapPostings(record: SheetRecord, postRounds: number[]): PromotionPostin
   return postRounds.map((round) => ({
     round,
     postedAt: normalizeDate(record[`${round}차 게시`]),
+    title: text(record[`${round}차 게시 제목`]),
     postUrl: text(record[`${round}차 링크`]),
     count: nullableNumber(record[`${round}차 소계`]),
   }));
