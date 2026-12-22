@@ -5,7 +5,7 @@ import {
   createBoardSnapshot,
   type SheetCell,
   type SheetValues,
-} from "./boardSheetSource";
+} from "./boardSheetSource.ts";
 
 type GoogleVisualizationCell = {
   v?: SheetCell;

@@ -13,3 +13,4 @@ export { promotionLinkServerRepository } from "./promotionLinkServerRepository";
 export { meetingServerRepository } from "./meetingServerRepository";
 export { checkinConfigServerRepository } from "./checkinConfigServerRepository";
 export { eventServerRepository } from "./eventServerRepository";
+export { knouPromotionServerRepository } from "./knouPromotionServerRepository";
