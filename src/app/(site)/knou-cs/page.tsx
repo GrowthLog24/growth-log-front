@@ -112,11 +112,14 @@ export default async function KnouCsPage() {
         />
       ))}
 
-      <div className="container-custom">
-        <p className="text-sm text-muted-foreground">
-          ※ 전공 특강(CS)·그로스톡 학사 세미나도 이 트랙으로 통합됩니다.
-        </p>
-      </div>
+      {/* 트랙 통합 안내 - 앞뒤 섹션과 같은 여백 리듬을 갖도록 독립 섹션으로 구성 */}
+      <section className="bg-white py-8">
+        <div className="container-custom">
+          <p className="rounded-xl border border-dashed border-border bg-gray-6 px-5 py-4 text-sm text-muted-foreground">
+            ※ 전공 특강(CS)·그로스톡 학사 세미나도 이 트랙으로 통합됩니다.
+          </p>
+        </div>
+      </section>
 
       {/* 03 기출문제 · CBT */}
       <section className="section-padding bg-gray-6">
