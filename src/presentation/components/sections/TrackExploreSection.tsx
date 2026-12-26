@@ -36,7 +36,7 @@ const TRACKS = [
     href: "/activity",
     icon: NotebookPen,
     title: "성장일지",
-    description: "5기까지 이어온 성장 큐레이션",
+    description: "매 기수 이어온 성장 큐레이션",
     tag: "Activity",
   },
   {

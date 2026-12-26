@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Bot, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { siteConfigRepository } from "@/infrastructure/repositories/siteConfigRepository";
 import { ActivityCategorySection } from "@/presentation/components/activity";
 import { getTrackSections } from "../_shared/activityTracks";
 
@@ -33,7 +34,22 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function DevAiPage() {
-  const sections = await getTrackSections("dev-ai");
+  const [sections, siteConfig] = await Promise.all([
+    getTrackSections("dev-ai"),
+    siteConfigRepository.getSiteConfig(),
+  ]);
+
+  const cta = siteConfig?.isRecruitmentOpen
+    ? {
+        label: `${siteConfig.recruitmentGeneration}기 지원하기`,
+        href: "/recruit",
+      }
+    : siteConfig?.currentGeneration
+      ? {
+          label: `${siteConfig.currentGeneration + 1}기 사전 등록하기`,
+          href: "/pre-register",
+        }
+      : { label: "지원하기", href: "/recruit" };
 
   return (
     <>
@@ -109,7 +125,7 @@ export default async function DevAiPage() {
               size="lg"
               className="mt-7 text-base bg-white text-primary hover:bg-white/90"
             >
-              <Link href="/recruit">6기 신청하기</Link>
+              <Link href={cta.href}>{cta.label}</Link>
             </Button>
           </div>
         </div>

@@ -6,12 +6,15 @@ import {
   Trophy,
   User,
   FileText,
+  Code2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TrackedLink } from "@/presentation/components/common/TrackedLink";
 
 interface ProjectScheduleSectionProps {
   applyLink: string;
+  ctaLabel?: string;
+  generation?: number;
 }
 
 interface Milestone {
@@ -32,52 +35,52 @@ interface SchedulePhase {
 const PHASES: SchedulePhase[] = [
   {
     step: "01",
-    title: "프로젝트 등록 및 홍보",
-    duration: "5주",
+    title: "프로젝트 기획 및 팀 빌딩",
+    duration: "기수 초반",
     headerIcon: ClipboardList,
     milestones: [
       {
-        label: "등록 신청",
-        date: "26-05-14 (목) ~ 26-05-29 (금)",
-        note: "16일간",
+        label: "아이디어 등록 · 홍보",
+        date: "정기모임 전 · 슬랙 채널 안내",
+        note: "누구나 제안",
         icon: Megaphone,
+      },
+      {
+        label: "팀 빌딩",
+        date: "오프라인 정기모임 현장 구성",
+        note: "현장 매칭",
+        icon: Users,
       },
       {
         label: "리더 OT",
-        date: "26-05-30 (토) 21:00",
-        note: "온라인 참석 필수",
+        date: "팀 빌딩 직후 온라인 진행",
+        note: "리더 참여",
         icon: User,
-      },
-      {
-        label: "프로젝트 홍보",
-        date: "26-05-31 (일) ~ 26-06-19 (토)",
-        note: "3주간",
-        icon: Megaphone,
       },
     ],
   },
   {
     step: "02",
-    title: "프로젝트 운영",
-    duration: "6주",
+    title: "프로젝트 운영 및 발표",
+    duration: "기수 중·후반",
     headerIcon: Rocket,
     milestones: [
       {
-        label: "팀 빌딩",
-        date: "26-06-20 (토)",
-        note: "오프라인 정기모임",
-        icon: Users,
+        label: "정기 개발 · 코칭",
+        date: "팀별 스프린트 · 라운지/온라인",
+        note: "운영진 코칭",
+        icon: Code2,
       },
       {
-        label: "중간 발표",
-        date: "26-07-18 (토)",
-        note: "오프라인 그로스톡",
+        label: "중간 진행 공유",
+        date: "오프라인 그로스톡 · 정기모임",
+        note: "피드백",
         icon: FileText,
       },
       {
-        label: "최종 발표",
-        date: "26-08-01 (토)",
-        note: "오프라인 정기모임",
+        label: "데모데이 최종 발표",
+        date: "오프라인 정기모임 라이브 시연",
+        note: "최종 발표",
         icon: Trophy,
       },
     ],
@@ -85,26 +88,32 @@ const PHASES: SchedulePhase[] = [
 ];
 
 const SPECIAL_EVENT = {
-  label: "SW 경진대회 출전 행사",
-  date: "26-08-29 (토) ~ 30 (일)",
+  label: "KNOU CS SW 경진대회 출전 지원",
+  date: "매년 하반기(8월) · 희망 팀 대상 대회 준비 및 출전 연계",
 };
 
 function isExternalLink(href: string): boolean {
   return /^https?:\/\//.test(href);
 }
 
-export function ProjectScheduleSection({ applyLink }: ProjectScheduleSectionProps) {
+export function ProjectScheduleSection({
+  applyLink,
+  ctaLabel = "프로젝트 참여 신청",
+  generation,
+}: ProjectScheduleSectionProps) {
   const external = isExternalLink(applyLink);
 
   return (
     <section className="py-16 md:py-20 bg-gradient-to-b from-stone-100 to-stone-50">
       <div className="container-custom">
         {/* Header */}
-        <div className="flex items-end justify-between mb-10">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
           <div>
-            <span className="inline-block text-sm font-medium text-stone-600 bg-white rounded-full px-4 py-1.5 mb-3">5TH PROJECT</span>
+            <span className="inline-block text-sm font-medium text-stone-600 bg-white rounded-full px-4 py-1.5 mb-3">
+              PROJECT ROADMAP
+            </span>
             <h2 className="text-2xl md:text-3xl font-bold text-foreground">
-              프로젝트 일정
+              프로젝트 진행 일정
             </h2>
           </div>
           {applyLink && (
@@ -117,10 +126,10 @@ export function ProjectScheduleSection({ applyLink }: ProjectScheduleSectionProp
                 eventParams={{
                   cta_type: "project_application",
                   cta_location: "project_schedule",
-                  generation: 5,
+                  ...(generation ? { generation } : {}),
                 }}
               >
-                5기 프로젝트 참여 신청
+                {ctaLabel}
               </TrackedLink>
             </Button>
           )}
