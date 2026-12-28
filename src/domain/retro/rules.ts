@@ -242,3 +242,42 @@ export function retroHtmlHeaders(): Record<string, string> {
     "Cache-Control": "private, no-store",
   };
 }
+
+/** 개인 다운로드 링크 토큰 길이 (base64url 24바이트) */
+export const RETRO_DOWNLOAD_TOKEN_LENGTH = 32;
+
+/**
+ * 개인 다운로드 링크 토큰 모양이 맞는지 확인합니다.
+ *
+ * @param {unknown} value - 주소에서 읽은 토큰
+ * @returns {boolean} base64url 32자면 true
+ */
+export function isValidDownloadToken(value: unknown): value is string {
+  return typeof value === "string" && new RegExp(`^[A-Za-z0-9_-]{${RETRO_DOWNLOAD_TOKEN_LENGTH}}$`).test(value);
+}
+
+/**
+ * 내려받을 회고 파일 이름을 만듭니다. 파일 이름에 못 쓰는 글자는 빼고, 이름이 비면 "회고"만 씁니다.
+ *
+ * @param {string} name - 제출할 때 쓴 이름
+ * @returns {string} 예) "2026-회고-김그로.html"
+ */
+export function retroDownloadFileName(name: string): string {
+  const safe = name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, RETRO_NAME_MAX_LENGTH);
+  return safe ? `2026-회고-${safe}.html` : "2026-회고.html";
+}
+
+/**
+ * 회고 파일을 내려받게 하는 응답 헤더. 원문 헤더(CSP sandbox 등)에 첨부 파일 표시를 더합니다.
+ * 한글 파일 이름은 filename*(RFC 5987)로, 옛 브라우저용 filename은 ASCII로 둡니다.
+ *
+ * @param {string} name - 제출할 때 쓴 이름
+ * @returns {Record<string, string>} 응답 헤더
+ */
+export function retroDownloadHeaders(name: string): Record<string, string> {
+  const fileName = retroDownloadFileName(name);
+  return {
+    ...retroHtmlHeaders(),
+    "Content-Disposition": `attachment; filename="growthlog-retro-2026.html"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+  };
+}

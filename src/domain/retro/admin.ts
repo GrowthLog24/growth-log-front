@@ -21,7 +21,12 @@ export interface RetroSettings {
   meetingId: string | null;
   /** 붙여넣은 참여 명단 원문 (한 줄에 "이름 기수") */
   participantText: string;
+  /** 트리·회고 보기·개인 링크를 열어 두는 마지막 시각 (ISO). 없으면 기한 없음 */
+  viewUntil: string | null;
 }
+
+/** 다시 보기 기본 기한: 2027.01.31(일) 23:59 KST */
+export const DEFAULT_RETRO_VIEW_UNTIL = "2027-01-31T14:59:00.000Z";
 
 /** 제출 설정 기본값 */
 export const DEFAULT_RETRO_SETTINGS: RetroSettings = {
@@ -30,6 +35,7 @@ export const DEFAULT_RETRO_SETTINGS: RetroSettings = {
   deadline: null,
   meetingId: null,
   participantText: "",
+  viewUntil: DEFAULT_RETRO_VIEW_UNTIL,
 };
 
 /** 참여자 한 명 */
@@ -82,6 +88,17 @@ export function isDeadlinePassed(deadline: string | null, now: number): boolean 
 }
 
 /**
+ * 트리·회고 보기를 아직 열어 두는지 확인합니다. 기한 그 순간까지는 열어 둡니다.
+ *
+ * @param {string | null} viewUntil - 다시 보기 기한 (ISO, 없으면 기한 없음)
+ * @param {number} now - 지금 시각 (epoch ms)
+ * @returns {boolean} 볼 수 있으면 true
+ */
+export function isRetroViewOpen(viewUntil: string | null, now: number): boolean {
+  return !isDeadlinePassed(viewUntil, now);
+}
+
+/**
  * 저장된 값을 제출 설정으로 정리합니다. 모양이 맞지 않는 칸은 기본값을 씁니다.
  *
  * @param {unknown} value - Firestore 문서 데이터
@@ -96,6 +113,7 @@ export function toRetroSettings(value: unknown): RetroSettings {
     deadline: isValidIso(v.deadline) ? v.deadline : null,
     meetingId: typeof v.meetingId === "string" && v.meetingId ? v.meetingId : null,
     participantText: typeof v.participantText === "string" ? v.participantText : "",
+    viewUntil: v.viewUntil === null ? null : isValidIso(v.viewUntil) ? v.viewUntil : DEFAULT_RETRO_VIEW_UNTIL,
   };
 }
 
