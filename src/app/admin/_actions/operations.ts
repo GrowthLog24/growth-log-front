@@ -235,7 +235,7 @@ export async function getRetroAdminDataAction(): Promise<RetroAdminData> {
   };
 }
 
-/** 송년회 회고 제출 설정 저장 (제출 스위치·코드·마감 시각·참여 명단) */
+/** 송년회 회고 제출 설정 저장 (제출 스위치·코드·마감 시각·참여 명단·다시 보기 기한) */
 export async function saveRetroSettingsAction(patch: Partial<RetroSettings>): Promise<void> {
   if (await requireRetroAdmin()) return;
   const clean: Partial<RetroSettings> = {};
@@ -250,7 +250,24 @@ export async function saveRetroSettingsAction(patch: Partial<RetroSettings>): Pr
     clean.meetingId = patch.meetingId ? assertDocumentId(patch.meetingId) : null;
   }
   if (typeof patch.participantText === "string") clean.participantText = patch.participantText.slice(0, 20000);
+  if (patch.viewUntil === null) clean.viewUntil = null;
+  else if (patch.viewUntil !== undefined) {
+    if (!isValidIso(patch.viewUntil)) throw new Error("다시 보기 기한 형식이 올바르지 않습니다.");
+    clean.viewUntil = new Date(patch.viewUntil).toISOString();
+  }
   await retroServerRepository.saveSettings(clean);
+}
+
+/** 개인 다운로드 링크가 없는 회고에 링크를 만들기 (이미 있는 링크는 그대로) */
+export async function createRetroDownloadLinksAction(): Promise<{ created: number }> {
+  if (await requireRetroAdmin()) return { created: 0 };
+  return { created: await retroServerRepository.ensureDownloadTokens() };
+}
+
+/** 회고 하나의 개인 다운로드 링크를 새로 만들기 (예전 링크는 막힘) */
+export async function regenerateRetroDownloadLinkAction(id: string): Promise<void> {
+  if (await requireRetroAdmin()) return;
+  await retroServerRepository.regenerateDownloadToken(assertDocumentId(id));
 }
 
 /** 송년회 회고를 트리에서 숨기거나 다시 보이기 */

@@ -58,8 +58,21 @@ export default async function ProjectsPage() {
     siteConfigRepository.getSiteConfig(),
   ]);
 
-  // 참여 신청 CTA 링크 (헤더 CTA와 동일하게 siteConfig의 구글폼 링크 사용)
-  const applyLink = siteConfig?.primaryCtaLink ?? "";
+  // 참여 신청 CTA 정보 (사이트 설정의 모집 상태에 맞춰 자동 반영)
+  const targetGeneration = siteConfig?.isRecruitmentOpen
+    ? siteConfig.recruitmentGeneration
+    : siteConfig?.currentGeneration;
+  const applyLink =
+    siteConfig?.ctaMode === "manual" && siteConfig.primaryCtaLink
+      ? siteConfig.primaryCtaLink
+      : siteConfig?.isRecruitmentOpen
+        ? "/recruit"
+        : "/pre-register";
+  const applyLabel = siteConfig?.isRecruitmentOpen
+    ? `${siteConfig.recruitmentGeneration}기 프로젝트 함께하기`
+    : targetGeneration
+      ? `${targetGeneration + 1}기 사전 등록하기`
+      : "프로젝트 참여 신청";
 
   // 수상한 프로젝트 ID Set 생성
   const awardedProjectIds = new Set(
@@ -156,8 +169,12 @@ export default async function ProjectsPage() {
         </div>
       </section>
 
-      {/* Project Schedule Section - 5기 프로젝트 일정 */}
-      <ProjectScheduleSection applyLink={applyLink} />
+      {/* Project Schedule Section */}
+      <ProjectScheduleSection
+        applyLink={applyLink}
+        ctaLabel={applyLabel}
+        generation={targetGeneration}
+      />
 
       {/* Awards Section - 상단 */}
       <AwardsSection awards={serializedAwards} />

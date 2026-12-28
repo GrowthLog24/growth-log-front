@@ -248,7 +248,9 @@ export default async function RecruitPage() {
                 )}
                 {!recruitment?.otGuideMd && (
                   <p className="text-sm text-muted-foreground">
-                    * 세 번의 OT 중 한 번만 참석하시면 됩니다.
+                    {(recruitment?.otSchedules?.length ?? 0) > 1
+                      ? `* ${recruitment!.otSchedules!.length}번의 OT 중 한 번만 참석하시면 됩니다.`
+                      : "* 아래 OT 일정에 참석하시면 가입 및 온보딩 안내를 도와드립니다."}
                   </p>
                 )}
                 <div className="space-y-3">

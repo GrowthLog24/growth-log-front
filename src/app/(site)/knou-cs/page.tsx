@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, FileQuestion, Trophy } from "lucide-react";
+import { ArrowRight, ExternalLink, FileQuestion, Trophy } from "lucide-react";
 import { ActivityCategorySection } from "@/presentation/components/activity";
 import { getTrackSections } from "../_shared/activityTracks";
 
@@ -13,17 +13,26 @@ export const metadata: Metadata = {
 /** 매 요청마다 최신 데이터 조회 */
 export const dynamic = "force-dynamic";
 
-/**
- * 학사 공지 예시 데이터
- *
- * KNOU 학사 공지 크롤링은 별도 과제로 분리되어 있습니다.
- * 크롤링 연동 전까지 화면 구성을 보여주기 위한 프로토타입 데이터입니다.
- */
-const SAMPLE_NOTICES = [
-  { date: "2026.07.20", tag: "수강신청", title: "2학기 수강신청 안내 — 기간 및 유의사항" },
-  { date: "2026.07.15", tag: "시험", title: "1학기 기말시험 성적 확인 및 이의신청 안내" },
-  { date: "2026.07.08", tag: "출석수업", title: "여름 계절 출석수업 시간표 공지" },
+/** 매 학기 슬랙 학사 공지 채널에서 함께 챙기는 핵심 학사 일정 항목 */
+const ACADEMIC_HIGHLIGHTS = [
+  {
+    tag: "수강신청",
+    title: "학기별 수강신청 · 정정 기간 및 권장 과목 로드맵 공유",
+    note: "매 학기 초",
+  },
+  {
+    tag: "출석·과제",
+    title: "출석수업 일정 · 중간과제물 제출 마감 리마인드",
+    note: "학기 중 상시",
+  },
+  {
+    tag: "시험·경진대회",
+    title: "기말시험 대비 일정 및 학과 SW 경진대회 공지 안내",
+    note: "매 학기 말 · 하반기",
+  },
 ] as const;
+
+const KNOU_CS_NOTICE_URL = "https://cs.knou.ac.kr";
 
 /** 기출문제 CBT 안내 항목 (별도 프로그램으로 운영, 이 페이지에서는 안내만) */
 const CBT_ITEMS = ["과목별 기출문제 풀이", "실전 모의 CBT", "오답 노트"] as const;
@@ -60,23 +69,36 @@ export default async function KnouCsPage() {
           </h2>
 
           <ul className="mt-8 space-y-3">
-            {SAMPLE_NOTICES.map((notice) => (
+            {ACADEMIC_HIGHLIGHTS.map((item) => (
               <li
-                key={notice.title}
-                className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-white p-5"
+                key={item.title}
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-border bg-white p-5"
               >
-                <span className="text-sm text-muted-foreground tabular-nums">{notice.date}</span>
-                <span className="rounded-md bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-                  {notice.tag}
-                </span>
-                <span className="font-medium text-foreground">{notice.title}</span>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <span className="rounded-md bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+                    {item.tag}
+                  </span>
+                  <span className="font-medium text-foreground">{item.title}</span>
+                </div>
+                <span className="text-xs font-medium text-muted-foreground">{item.note}</span>
               </li>
             ))}
           </ul>
 
-          <p className="mt-4 text-sm text-muted-foreground">
-            ※ 프로토타입 — 실제 배포 시 KNOU 학사 공지 크롤링 자동 연동 예정
-          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">
+              주요 학사 일정은 그로스로그 슬랙 학사 공지 채널에서 매 학기 실시간으로 공유됩니다.
+            </p>
+            <a
+              href={KNOU_CS_NOTICE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+            >
+              방송대 컴퓨터과학과 홈페이지 바로가기
+              <ExternalLink className="h-4 w-4" />
+            </a>
+          </div>
         </div>
       </section>
 
@@ -89,12 +111,6 @@ export default async function KnouCsPage() {
           isOdd={index % 2 === 0}
         />
       ))}
-
-      <div className="container-custom">
-        <p className="text-sm text-muted-foreground">
-          ※ 전공 특강(CS)·그로스톡 학사 세미나도 이 트랙으로 통합됩니다.
-        </p>
-      </div>
 
       {/* 03 기출문제 · CBT */}
       <section className="section-padding bg-gray-6">

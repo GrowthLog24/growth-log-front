@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_RETRO_SETTINGS,
+  DEFAULT_RETRO_VIEW_UNTIL,
   checkRetroSubmissions,
   checkRetroSubmitGate,
   isDeadlinePassed,
+  isRetroViewOpen,
   mergeParticipants,
   parseParticipantText,
   participantKey,
@@ -56,8 +58,30 @@ describe("toRetroSettings", () => {
   });
 
   it("저장한 값을 그대로 읽는다", () => {
-    const saved = { accepting: false, submitCode: "a", deadline: DEADLINE, meetingId: "m1", participantText: "김그로 6" };
+    const saved = { accepting: false, submitCode: "a", deadline: DEADLINE, meetingId: "m1", participantText: "김그로 6", viewUntil: DEADLINE };
     expect(toRetroSettings(saved)).toEqual(saved);
+  });
+
+  it("다시 보기 기한이 없던 예전 설정은 기본 기한(2027.01.31 23:59), null은 기한 없음", () => {
+    expect(toRetroSettings({ accepting: true }).viewUntil).toBe(DEFAULT_RETRO_VIEW_UNTIL);
+    expect(toRetroSettings({ viewUntil: "내일" }).viewUntil).toBe(DEFAULT_RETRO_VIEW_UNTIL);
+    expect(toRetroSettings({ viewUntil: null }).viewUntil).toBeNull();
+  });
+});
+
+describe("isRetroViewOpen", () => {
+  it("기한 그 순간까지 열고, 지나면 닫는다", () => {
+    const until = Date.parse(DEFAULT_RETRO_VIEW_UNTIL);
+    expect(isRetroViewOpen(DEFAULT_RETRO_VIEW_UNTIL, until)).toBe(true);
+    expect(isRetroViewOpen(DEFAULT_RETRO_VIEW_UNTIL, until + 1)).toBe(false);
+  });
+
+  it("기본 기한은 한국 시간 2027.01.31 23:59", () => {
+    expect(new Date(DEFAULT_RETRO_VIEW_UNTIL).toLocaleString("sv-SE", { timeZone: "Asia/Seoul" })).toBe("2027-01-31 23:59:00");
+  });
+
+  it("기한이 없으면 항상 연다", () => {
+    expect(isRetroViewOpen(null, Date.parse("2030-01-01T00:00:00Z"))).toBe(true);
   });
 });
 

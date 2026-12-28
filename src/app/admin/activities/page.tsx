@@ -60,6 +60,7 @@ import {
 } from "@/domain/entities";
 import { memberAdminRepository } from "@/infrastructure/repositories/admin/memberAdminRepository";
 import { meetingAdminRepository } from "@/infrastructure/repositories/admin/meetingAdminRepository";
+import { groupSelectableMembers } from "@/domain/members/selectableMembers";
 
 /**
  * 활동 폼 필드 값 타입
@@ -434,10 +435,9 @@ function ActivityFormDialog({
 
   const formGeneration = Number(formData.generation) || currentGeneration;
 
-  /** 선택된 기수의 활성 회원 (가나다순) */
-  const generationMembers = members
-    .filter((member) => member.generation === formGeneration && member.isActive)
-    .sort((a, b) => a.memberName.localeCompare(b.memberName, "ko"));
+  /** 선택된 기수 가입 회원 + 다른 기수 정회원 (모두 활성 회원 기준) */
+  const { currentGenMembers, otherGenMembers, allSelectableMembers } =
+    groupSelectableMembers(members, formGeneration);
 
   /** 선택된 기수의 정기모임 회차 (최신 회차 우선) */
   const generationMeetings = meetings
@@ -997,16 +997,20 @@ function ActivityFormDialog({
               {/* 참여자는 각 회원의 업적 페이지에 이 프로젝트를 노출하는 근거가 됩니다. */}
               <div className="space-y-2">
                 <Label>참여 회원</Label>
-                {generationMembers.length === 0 ? (
+                {allSelectableMembers.length === 0 ? (
                   <p className="rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">
-                    {formGeneration}기에 등록된 활동 회원이 없습니다.
+                    등록된 활동 회원이 없습니다.
                   </p>
                 ) : (
                   <div className="flex max-h-44 flex-wrap gap-2 overflow-y-auto rounded-md border border-border p-3">
-                    {generationMembers.map((member) => {
+                    {allSelectableMembers.map((member) => {
                       const selected =
                         Array.isArray(formData.participantMemberIds) &&
                         formData.participantMemberIds.includes(member.id);
+                      const label =
+                        member.generation === formGeneration
+                          ? member.memberName
+                          : `${member.memberName} (${member.generation}기)`;
                       return (
                         <button
                           key={member.id}
@@ -1018,14 +1022,14 @@ function ActivityFormDialog({
                               : "border-border bg-background text-muted-foreground hover:bg-muted"
                           }`}
                         >
-                          {member.memberName}
+                          {label}
                         </button>
                       );
                     })}
                   </div>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  선택한 회원의 업적 페이지 &quot;참여 프로젝트&quot;에 표시됩니다.
+                  {formGeneration}기 및 기존 기수 활동 회원 목록입니다. 선택한 회원의 업적 페이지 &quot;참여 프로젝트&quot;에 표시됩니다.
                 </p>
               </div>
               <div className="space-y-2">
@@ -1167,14 +1171,27 @@ function ActivityFormDialog({
                   className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
                   <option value="">회원 선택 (미선택 시 기존 작성자명 유지)</option>
-                  {generationMembers.map((member) => (
-                    <option key={member.id} value={member.id}>
-                      {member.memberName}
-                    </option>
-                  ))}
+                  {currentGenMembers.length > 0 && (
+                    <optgroup label={`${formGeneration}기 가입 회원`}>
+                      {currentGenMembers.map((member) => (
+                        <option key={member.id} value={member.id}>
+                          {member.memberName}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {otherGenMembers.length > 0 && (
+                    <optgroup label="정회원 · 다른 기수">
+                      {otherGenMembers.map((member) => (
+                        <option key={member.id} value={member.id}>
+                          {member.memberName} ({member.generation}기)
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
                 </select>
                 <p className="text-xs text-muted-foreground">
-                  {formGeneration}기 활동 회원 목록입니다. 선택한 회원의 업적
+                  {formGeneration}기 및 기존 기수 활동 회원 목록입니다. 선택한 회원의 업적
                   페이지에 이 일지가 표시됩니다.
                   {String(formData.authorName || "") && !formData.memberId && (
                     <> 현재 작성자명: {String(formData.authorName)}</>
