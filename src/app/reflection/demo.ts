@@ -2,6 +2,7 @@ import "server-only";
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { DEFAULT_RETRO_VIEW_UNTIL } from "@/domain/retro/admin";
 import { ORNAMENT_KINDS } from "@/domain/retro/ornaments";
 import type { TreeRetro } from "@/presentation/components/retro/RetroTree";
 import type { RetroAdminData } from "@/app/admin/_actions/operations";
@@ -78,10 +79,11 @@ export function demoRetroAdminData(): RetroAdminData {
     htmlBytes: 40_000 + i * 37_000,
     submittedAt: new Date(Date.UTC(2026, 11, 16, 3 + i)).toISOString(),
     updatedAt: new Date(Date.UTC(2026, 11, 17, 1 + i)).toISOString(),
+    downloadToken: i % 4 === 3 ? null : `demo${String(i).padStart(4, "0")}`.padEnd(32, "x"),
   }));
   let no = 0;
   return {
-    settings: { accepting: true, submitCode: "demo", deadline: DEMO_DEADLINE, meetingId: "demo-meeting", participantText: "윤러닝 6\n새친구 6기\n임독서, 5" },
+    settings: { accepting: true, submitCode: "demo", deadline: DEMO_DEADLINE, meetingId: "demo-meeting", participantText: "윤러닝 6\n새친구 6기\n임독서, 5", viewUntil: DEFAULT_RETRO_VIEW_UNTIL },
     settingsSaved: true,
     envCodeConfigured: true,
     retros: retros.map((r) => ({ ...r, no: r.hidden ? null : ++no })),

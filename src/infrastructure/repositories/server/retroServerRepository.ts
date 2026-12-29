@@ -1,6 +1,6 @@
 import "server-only";
 
-import { randomInt } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { getAdminDb } from "@/infrastructure/firebase/admin";
 import { COLLECTIONS } from "@/infrastructure/firebase/collections";
@@ -33,12 +33,26 @@ export interface AdminRetro extends RetroBase {
   submittedAt: string | null;
   /** 마지막으로 바꾼 시각 (ISO) */
   updatedAt: string | null;
+  /** 개인 다운로드 링크 토큰 (아직 안 만들었으면 null) */
+  downloadToken: string | null;
+}
+
+/** 개인 링크로 찾은 회고 */
+export interface OwnedRetro {
+  id: string;
+  name: string;
+  keywords: string[];
 }
 
 const SETTINGS_DOC = "settings";
 
 function toKeywords(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((k: unknown): k is string => typeof k === "string") : [];
+}
+
+/** 추측할 수 없는 개인 링크 토큰 (base64url 32자) */
+function newDownloadToken(): string {
+  return randomBytes(24).toString("base64url");
 }
 
 function toIso(value: unknown): string | null {
@@ -51,7 +65,8 @@ function toIso(value: unknown): string | null {
  * - retros/{id}: 이름·키워드·오너먼트·순서용 난수 (트리 목록에 쓰는 가벼운 정보)
  * - retros/{id}/body/{0..n-1}: HTML 본문 조각 (회고를 열 때만 읽음, 개수는 bodyChunks)
  *
- * - retroAdmin/settings: 제출 스위치·제출 코드·참여 명단 (어드민 전용)
+ * - retroAdmin/settings: 제출 스위치·제출 코드·참여 명단·다시 보기 기한 (어드민 전용)
+ * - retros/{id}.downloadToken: 본인에게만 보내는 개인 다운로드 링크 토큰 (어드민에서 만듦)
  *
  * 이름은 운영진이 어드민에서 확인하는 용도라 getAll()에서 내려보내지 않습니다.
  * 숨긴 회고(hidden)는 트리에 나오지 않습니다.
@@ -153,6 +168,7 @@ export class RetroServerRepository {
         htmlBytes: typeof data.htmlBytes === "number" ? data.htmlBytes : null,
         submittedAt: toIso(data.submittedAt),
         updatedAt: toIso(data.updatedAt),
+        downloadToken: typeof data.downloadToken === "string" ? data.downloadToken : null,
       });
     }
     return result;
@@ -178,6 +194,53 @@ export class RetroServerRepository {
    */
   async delete(id: string): Promise<void> {
     await getAdminDb().recursiveDelete(this.collectionRef.doc(id));
+  }
+
+  /**
+   * 개인 다운로드 링크 토큰이 없는 회고에 토큰을 만들어 줍니다. 이미 있는 토큰은 그대로 둡니다.
+   *
+   * @returns {Promise<number>} 새로 만든 개수
+   */
+  async ensureDownloadTokens(): Promise<number> {
+    const snapshot = await this.collectionRef.get();
+    const batch = getAdminDb().batch();
+    let created = 0;
+    for (const doc of snapshot.docs) {
+      if (typeof doc.data().downloadToken === "string") continue;
+      batch.update(doc.ref, { downloadToken: newDownloadToken() });
+      created++;
+    }
+    if (created > 0) await batch.commit();
+    return created;
+  }
+
+  /**
+   * 회고 하나의 개인 다운로드 링크 토큰을 새로 만듭니다. 예전 링크는 더 이상 열리지 않습니다.
+   *
+   * @param {string} id - 회고 ID
+   * @returns {Promise<void>}
+   * @throws {Error} 회고가 없는 경우
+   */
+  async regenerateDownloadToken(id: string): Promise<void> {
+    await this.collectionRef.doc(id).update({ downloadToken: newDownloadToken() });
+  }
+
+  /**
+   * 개인 다운로드 링크 토큰으로 회고를 찾습니다. 숨긴 회고도 본인은 받을 수 있게 찾습니다.
+   *
+   * @param {string} token - 검증된 토큰
+   * @returns {Promise<OwnedRetro | null>} 회고, 없으면 null
+   */
+  async findByDownloadToken(token: string): Promise<OwnedRetro | null> {
+    const snapshot = await this.collectionRef.where("downloadToken", "==", token).limit(1).get();
+    if (snapshot.empty) return null;
+    const doc = snapshot.docs[0];
+    const data = doc.data();
+    return {
+      id: doc.id,
+      name: typeof data.name === "string" ? data.name : "",
+      keywords: toKeywords(data.keywords),
+    };
   }
 
   /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assignTreeSlots, formatBytes, isValidSubmitCode, numberRetros, parseRetroInput, retroHtmlHeaders, retroNameKey, splitIntoChunks, utf8ByteLength } from "./rules";
+import { assignTreeSlots, formatBytes, isValidDownloadToken, isValidSubmitCode, retroDownloadFileName, retroDownloadHeaders, numberRetros, parseRetroInput, retroHtmlHeaders, retroNameKey, splitIntoChunks, utf8ByteLength } from "./rules";
 import { RETRO_HTML_MAX_BYTES, RETRO_KEYWORD_MAX_LENGTH, RETRO_NAME_MAX_LENGTH } from "./questions";
 import { defaultOrnamentKind, isOrnamentKind } from "./ornaments";
 
@@ -179,5 +179,35 @@ describe("assignTreeSlots", () => {
       { id: "x", submittedAt: "2026-12-18T01:00:00.000Z" },
     ]);
     expect([slots.get("x"), slots.get("y"), slots.get("z")]).toEqual([0, 1, 2]);
+  });
+});
+
+describe("isValidDownloadToken", () => {
+  it("base64url 32자만 통과", () => {
+    expect(isValidDownloadToken("Ab0_-".padEnd(32, "x"))).toBe(true);
+    expect(isValidDownloadToken("x".repeat(31))).toBe(false);
+    expect(isValidDownloadToken("x".repeat(33))).toBe(false);
+    expect(isValidDownloadToken("x".repeat(31) + "/")).toBe(false);
+    expect(isValidDownloadToken(undefined)).toBe(false);
+  });
+});
+
+describe("retroDownloadFileName", () => {
+  it("이름을 넣고 파일 이름에 못 쓰는 글자는 뺀다", () => {
+    expect(retroDownloadFileName("김그로")).toBe("2026-회고-김그로.html");
+    expect(retroDownloadFileName(' 김/그:로*"  ')).toBe("2026-회고-김그로.html");
+  });
+
+  it("이름이 비면 회고만", () => {
+    expect(retroDownloadFileName("  ")).toBe("2026-회고.html");
+  });
+});
+
+describe("retroDownloadHeaders", () => {
+  it("원문 보안 헤더를 유지하고 한글 파일 이름을 첨부로 붙인다", () => {
+    const headers = retroDownloadHeaders("김그로");
+    expect(headers["Content-Security-Policy"]).toBe(retroHtmlHeaders()["Content-Security-Policy"]);
+    expect(headers["Content-Disposition"]).toContain("attachment;");
+    expect(headers["Content-Disposition"]).toContain(`filename*=UTF-8''${encodeURIComponent("2026-회고-김그로.html")}`);
   });
 });

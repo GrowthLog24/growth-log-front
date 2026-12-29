@@ -23,6 +23,7 @@ interface RetroSettingsSectionProps {
 export function RetroSettingsSection({ data, onChanged }: RetroSettingsSectionProps) {
   const [code, setCode] = useState(data.settings.submitCode);
   const [deadlineInput, setDeadlineInput] = useState(data.settings.deadline ? isoToKstInput(data.settings.deadline) : "");
+  const [viewUntilInput, setViewUntilInput] = useState(data.settings.viewUntil ? isoToKstInput(data.settings.viewUntil) : "");
   const [saving, setSaving] = useState(false);
   const { settings, settingsSaved, envCodeConfigured } = data;
 
@@ -123,6 +124,53 @@ export function RetroSettingsSection({ data, onChanged }: RetroSettingsSectionPr
                   : "마감 없이 스위치로만 닫는 중이에요."}
             </p>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>다시 보기 기한</CardTitle>
+          <CardDescription>
+            이 시각까지 트리·회고 보기·개인 다운로드 링크가 열려 있어요. 지나면 &quot;다시 보기 기간이 끝났어요&quot; 안내만 보여요 (운영진은 계속 볼 수 있어요).
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <Label htmlFor="retro-view-until">다시 보기 기한 (한국 시간)</Label>
+          <div className="flex flex-wrap gap-2">
+            <Input
+              id="retro-view-until"
+              type="datetime-local"
+              className="w-auto"
+              value={viewUntilInput}
+              onChange={(e) => setViewUntilInput(e.target.value)}
+            />
+            <Button
+              disabled={saving || !viewUntilInput || kstInputToIso(viewUntilInput) === settings.viewUntil}
+              onClick={() => {
+                const iso = kstInputToIso(viewUntilInput);
+                if (iso) void save({ viewUntil: iso }, `다시 보기 기한을 ${formatKstDeadline(iso)}로 저장했어요.`);
+              }}
+            >
+              저장
+            </Button>
+            {settings.viewUntil && (
+              <Button
+                variant="ghost"
+                disabled={saving}
+                onClick={() => {
+                  setViewUntilInput("");
+                  void save({ viewUntil: null }, "다시 보기 기한을 없앴어요.");
+                }}
+              >
+                기한 없애기
+              </Button>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {settings.viewUntil
+              ? `지금 기한: ${isoToKstInput(settings.viewUntil).slice(0, 4)}년 ${formatKstDeadline(settings.viewUntil)}${settingsSaved ? "" : " (기본값)"}`
+              : "기한 없이 계속 열어 두는 중이에요."}
+          </p>
         </CardContent>
       </Card>
 
