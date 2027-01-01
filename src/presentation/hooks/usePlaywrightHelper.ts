@@ -5,10 +5,7 @@ import {
   PLAYWRIGHT_HELPER_PROTOCOL,
   PLAYWRIGHT_HELPER_TOKEN_KEY,
   PLAYWRIGHT_HELPER_URL,
-  type CreationJob,
   type HelperResult,
-  type LoginCredentials,
-  type ModificationJob,
   type PlaywrightHelperStatus,
   type TistoryDraftRequest,
 } from "@/shared/lib/playwrightHelper";
@@ -68,7 +65,7 @@ function statusForResult(response: Response, result: HelperResult): PlaywrightHe
 
 /**
  * 운영진 PC의 Growth Log 연결 앱(로컬 Playwright 자동화 서버)과 통신합니다.
- * 연결 상태 확인, 페어링, 로그인/게시/수정 자동화 요청을 제공합니다.
+ * 연결 상태 확인, 페어링, 티스토리 로그인·비공개 저장 요청을 제공합니다.
  */
 export function usePlaywrightHelper() {
   const [status, setStatus] = useState<PlaywrightHelperStatus>("checking");
@@ -162,10 +159,6 @@ export function usePlaywrightHelper() {
     }
   }, []);
 
-  const openLogin = useCallback(() => request("/login"), [request]);
-  const autoLogin = useCallback((credentials: LoginCredentials) => request("/login-auto", credentials), [request]);
-  const prepareModification = useCallback((job: ModificationJob) => request("/modify", job, 180_000), [request]);
-  const prepareCreation = useCallback((job: CreationJob) => request("/create", job, 180_000), [request]);
   const openTistoryLogin = useCallback((blogUrl: string) => request("/tistory/login", { blogUrl }), [request]);
   const saveTistoryDraft = useCallback(
     (job: TistoryDraftRequest) => request("/tistory/draft", job, 180_000),
@@ -178,10 +171,6 @@ export function usePlaywrightHelper() {
     isWorking,
     check,
     pair,
-    openLogin,
-    autoLogin,
-    prepareModification,
-    prepareCreation,
     openTistoryLogin,
     saveTistoryDraft,
   };
