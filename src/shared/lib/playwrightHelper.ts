@@ -7,33 +7,6 @@ export const PLAYWRIGHT_HELPER_DOWNLOAD_URL =
 
 export type PlaywrightHelperStatus = "checking" | "connected" | "pairing" | "missing" | "error";
 
-export type ModificationJob = {
-  boardId: string;
-  boardName: string;
-  postUrl: string;
-  title: string;
-  html: string;
-  /** true면 연결 앱이 방송대 최종 저장·등록까지 자동으로 실행합니다. false면 내용만 채우고 사람이 최종 저장합니다. */
-  confirmFinalSubmit: boolean;
-};
-
-export type CreationJob = {
-  boardId: string;
-  boardName: string;
-  boardUrl: string;
-  title: string;
-  html: string;
-  /** 1부터 시작하는 게시 회차. 연결 앱은 게시 성공 시 운영 시트의 해당 회차에 날짜·제목·링크를 기록합니다. */
-  round: number;
-  /** true면 연결 앱이 방송대 최종 저장·등록까지 자동으로 실행합니다. false면 내용만 채우고 사람이 최종 저장합니다. */
-  confirmFinalSubmit: boolean;
-};
-
-export type LoginCredentials = {
-  username: string;
-  password: string;
-};
-
 export type TistoryAttachment = {
   id: string;
   name: string;

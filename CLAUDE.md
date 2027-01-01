@@ -17,6 +17,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **작업 일지 생성:**
 - 모든 작업 세션에서 `.worklog/YYYY-MM-DD.md` 파일에 작업 일지 기록
 - 작업 일지에는 다음 내용 포함:
+  - 작성자 (공개 저장소이므로 실명 대신 GitHub 아이디)
   - 작업 목표 및 요구사항
   - 사용자에게 질문한 내용과 답변
   - 주요 결정 사항과 그 이유
@@ -602,6 +603,8 @@ yarn typecheck             # TypeScript 검사
 
 ```markdown
 # 작업 일지 - YYYY-MM-DD
+
+작성자: [GitHub 아이디]
 
 ## 작업 목표
 - [ ] 목표 1
